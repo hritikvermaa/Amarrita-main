@@ -7,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Calendar, Clock, Phone, User, GraduationCap } from 'lucide-react';
 import { timeSlots, grades } from '../mock';
 import { toast } from 'sonner';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const DemoBooking = () => {
   const [formData, setFormData] = useState({
@@ -16,8 +19,9 @@ const DemoBooking = () => {
     grade: '',
     timeSlot: ''
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     // Validation
@@ -26,18 +30,29 @@ const DemoBooking = () => {
       return;
     }
 
-    // Mock submission
-    console.log('Demo booking submitted:', formData);
-    toast.success('Demo class scheduled successfully! We will contact you soon.');
-    
-    // Reset form
-    setFormData({
-      studentName: '',
-      parentName: '',
-      phone: '',
-      grade: '',
-      timeSlot: ''
-    });
+    setIsSubmitting(true);
+
+    try {
+      const response = await axios.post(`${BACKEND_URL}/api/demo-bookings`, formData);
+      
+      if (response.data.success) {
+        toast.success(response.data.message);
+        
+        // Reset form
+        setFormData({
+          studentName: '',
+          parentName: '',
+          phone: '',
+          grade: '',
+          timeSlot: ''
+        });
+      }
+    } catch (error) {
+      console.error('Error submitting demo booking:', error);
+      toast.error('Failed to schedule demo. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -154,9 +169,10 @@ const DemoBooking = () => {
               {/* Submit Button */}
               <Button 
                 type="submit" 
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 mt-4 hover:scale-[1.02]"
+                disabled={isSubmitting}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 mt-4 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Schedule Free Demo
+                {isSubmitting ? 'Scheduling...' : 'Schedule Free Demo'}
               </Button>
 
               <p className="text-center text-sm text-gray-500 pt-2">

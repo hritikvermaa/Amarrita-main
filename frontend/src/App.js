@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import "@/App.css";
 import { Toaster } from '@/components/ui/sonner';
 import Header from '@/components/Header';
@@ -10,8 +10,11 @@ import DirectJoin from '@/components/DirectJoin';
 import Testimonials from '@/components/Testimonials';
 import FAQ from '@/components/FAQ';
 import Footer from '@/components/Footer';
+import PaymentDialog from '@/components/PaymentDialog';
 
 function App() {
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+
   const scrollToDemo = () => {
     const demoSection = document.getElementById('demo-booking');
     if (demoSection) {
@@ -20,8 +23,7 @@ function App() {
   };
 
   const handleJoinNow = () => {
-    // Mock: In production, this would redirect to payment page
-    alert('Redirecting to payment page... (This will be integrated with Razorpay)');
+    setIsPaymentDialogOpen(true);
   };
 
   return (
@@ -36,6 +38,7 @@ function App() {
       <Testimonials />
       <FAQ />
       <Footer />
+      <PaymentDialog isOpen={isPaymentDialogOpen} onClose={() => setIsPaymentDialogOpen(false)} />
     </div>
   );
 }
