@@ -41,34 +41,34 @@ const DemoBooking = () => {
   };
 
   return (
-    <section id="demo-booking" className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
+    <section id="demo-booking" className="py-28 px-4 sm:px-6 lg:px-8 bg-gray-50">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-4">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 tracking-tight">
             Book Your <span className="text-blue-600">Free Demo</span>
           </h2>
-          <p className="text-xl text-gray-600">
+          <p className="text-xl sm:text-2xl text-gray-600 leading-relaxed">
             Experience our Super 10 teaching methodology firsthand
           </p>
         </div>
 
-        <Card className="border-2 border-gray-200 shadow-xl rounded-2xl">
-          <CardHeader className="bg-blue-50 rounded-t-2xl">
-            <CardTitle className="text-2xl text-gray-900 flex items-center gap-2">
-              <Calendar className="w-6 h-6 text-blue-600" />
+        <Card className="border-2 border-gray-200 shadow-2xl rounded-3xl overflow-hidden">
+          <CardHeader className="bg-gradient-to-br from-blue-50 to-blue-100/30 rounded-t-3xl p-10">
+            <CardTitle className="text-3xl text-gray-900 flex items-center gap-3">
+              <Calendar className="w-8 h-8 text-blue-600" />
               Schedule Your Free Demo Class
             </CardTitle>
-            <p className="text-sm text-gray-600 mt-2">
+            <p className="text-base text-gray-600 mt-3 leading-relaxed">
               No payment required • No obligation • Experience quality education
             </p>
           </CardHeader>
           
-          <CardContent className="p-8">
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <CardContent className="p-10 sm:p-12">
+            <form onSubmit={handleSubmit} className="space-y-8">
               {/* Student Name */}
-              <div className="space-y-2">
-                <Label htmlFor="studentName" className="text-gray-700 font-medium flex items-center gap-2">
-                  <User className="w-4 h-4 text-blue-600" />
+              <div className="space-y-3">
+                <Label htmlFor="studentName" className="text-gray-900 font-semibold text-base flex items-center gap-2">
+                  <User className="w-5 h-5 text-blue-600" />
                   Student Name *
                 </Label>
                 <Input
@@ -76,14 +76,14 @@ const DemoBooking = () => {
                   placeholder="Enter student's full name"
                   value={formData.studentName}
                   onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
-                  className="border-gray-300 focus:border-blue-500 rounded-lg h-12"
+                  className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl h-14 text-base px-5"
                 />
               </div>
 
               {/* Parent Name */}
-              <div className="space-y-2">
-                <Label htmlFor="parentName" className="text-gray-700 font-medium flex items-center gap-2">
-                  <User className="w-4 h-4 text-blue-600" />
+              <div className="space-y-3">
+                <Label htmlFor="parentName" className="text-gray-900 font-semibold text-base flex items-center gap-2">
+                  <User className="w-5 h-5 text-blue-600" />
                   Parent Name *
                 </Label>
                 <Input
@@ -91,14 +91,14 @@ const DemoBooking = () => {
                   placeholder="Enter parent's full name"
                   value={formData.parentName}
                   onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
-                  className="border-gray-300 focus:border-blue-500 rounded-lg h-12"
+                  className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl h-14 text-base px-5"
                 />
               </div>
 
               {/* Phone Number */}
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-gray-700 font-medium flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-blue-600" />
+              <div className="space-y-3">
+                <Label htmlFor="phone" className="text-gray-900 font-semibold text-base flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-blue-600" />
                   Phone Number *
                 </Label>
                 <Input
@@ -107,18 +107,18 @@ const DemoBooking = () => {
                   placeholder="Enter 10-digit mobile number"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="border-gray-300 focus:border-blue-500 rounded-lg h-12"
+                  className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl h-14 text-base px-5"
                 />
               </div>
 
               {/* Grade Selection */}
-              <div className="space-y-2">
-                <Label className="text-gray-700 font-medium flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-blue-600" />
+              <div className="space-y-3">
+                <Label className="text-gray-900 font-semibold text-base flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-blue-600" />
                   Class/Grade *
                 </Label>
                 <Select value={formData.grade} onValueChange={(value) => setFormData({ ...formData, grade: value })}>
-                  <SelectTrigger className="border-gray-300 focus:border-blue-500 rounded-lg h-12">
+                  <SelectTrigger className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl h-14 text-base">
                     <SelectValue placeholder="Select class/grade" />
                   </SelectTrigger>
                   <SelectContent>
@@ -132,13 +132,13 @@ const DemoBooking = () => {
               </div>
 
               {/* Time Slot Selection */}
-              <div className="space-y-2">
-                <Label className="text-gray-700 font-medium flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-blue-600" />
+              <div className="space-y-3">
+                <Label className="text-gray-900 font-semibold text-base flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-blue-600" />
                   Preferred Time Slot *
                 </Label>
                 <Select value={formData.timeSlot} onValueChange={(value) => setFormData({ ...formData, timeSlot: value })}>
-                  <SelectTrigger className="border-gray-300 focus:border-blue-500 rounded-lg h-12">
+                  <SelectTrigger className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl h-14 text-base">
                     <SelectValue placeholder="Select preferred time" />
                   </SelectTrigger>
                   <SelectContent>
@@ -154,12 +154,12 @@ const DemoBooking = () => {
               {/* Submit Button */}
               <Button 
                 type="submit" 
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-6 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 mt-4 hover:scale-[1.02]"
               >
                 Schedule Free Demo
               </Button>
 
-              <p className="text-center text-sm text-gray-500">
+              <p className="text-center text-sm text-gray-500 pt-2">
                 By submitting this form, you agree to receive communications from Amarita Classes
               </p>
             </form>

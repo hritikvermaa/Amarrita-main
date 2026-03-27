@@ -4,32 +4,32 @@ import { ArrowRight, AlertCircle } from 'lucide-react';
 
 const DirectJoin = ({ onJoinNow }) => {
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-blue-600">
-      <div className="max-w-4xl mx-auto text-center">
-        <div className="bg-white rounded-2xl p-8 sm:p-12 shadow-2xl">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-6">
-            <AlertCircle className="w-8 h-8 text-blue-600" />
+    <section className="py-28 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 to-blue-700">
+      <div className="max-w-5xl mx-auto">
+        <div className="bg-white rounded-3xl p-12 sm:p-16 shadow-2xl text-center">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-blue-100 rounded-2xl mb-8">
+            <AlertCircle className="w-10 h-10 text-blue-600" />
           </div>
           
-          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+          <h2 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6 tracking-tight">
             Already Attended a Demo?
           </h2>
           
-          <p className="text-xl text-gray-600 mb-8">
+          <p className="text-xl sm:text-2xl text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
             Don't wait! Join instantly and secure your seat in the next Super 10 batch.
           </p>
           
           <Button 
             size="lg"
-            className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-6 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-12 py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 mb-8"
             onClick={onJoinNow}
           >
             Join Super 10 Now
-            <ArrowRight className="ml-2 w-5 h-5" />
+            <ArrowRight className="ml-2 w-6 h-6" />
           </Button>
           
-          <div className="mt-6 inline-flex items-center gap-2 bg-orange-50 text-orange-700 px-4 py-2 rounded-full text-sm font-medium">
-            <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+          <div className="inline-flex items-center gap-3 bg-orange-50 text-orange-700 px-6 py-3 rounded-full text-base font-semibold shadow-sm">
+            <div className="w-2.5 h-2.5 bg-orange-500 rounded-full animate-pulse"></div>
             Limited seats available – Only 10 per batch
           </div>
         </div>
