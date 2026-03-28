@@ -4,9 +4,21 @@ import { Button } from './ui/button';
 import { Check, Sparkles } from 'lucide-react';
 import { pricingFeatures } from '../mock';
 
-const Pricing = ({ onStartAfterDemo, onJoinNow }) => {
+const Pricing = () => {
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      const navbarHeight = 80;
+      const elementPosition = element.offsetTop - navbarHeight;
+      window.scrollTo({
+        top: elementPosition,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   return (
-    <section className="py-28 px-4 sm:px-6 lg:px-8 bg-white">
+    <section id="pricing" className="py-28 px-4 sm:px-6 lg:px-8 bg-white">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 tracking-tight">
@@ -55,7 +67,10 @@ const Pricing = ({ onStartAfterDemo, onJoinNow }) => {
               <div className="space-y-5">
                 <Button 
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]"
-                  onClick={onJoinNow}
+                  onClick={() => {
+                    const paymentEvent = new CustomEvent('openPaymentDialog');
+                    window.dispatchEvent(paymentEvent);
+                  }}
                 >
                   Join Super 10 Now
                 </Button>
@@ -63,7 +78,7 @@ const Pricing = ({ onStartAfterDemo, onJoinNow }) => {
                 <Button 
                   variant="outline"
                   className="w-full border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-7 text-lg font-semibold rounded-xl transition-all duration-300"
-                  onClick={onStartAfterDemo}
+                  onClick={() => scrollToSection('demo')}
                 >
                   Start After Demo
                 </Button>

@@ -2,7 +2,19 @@ import React from 'react';
 import { Button } from './ui/button';
 import { ArrowRight, Sparkles, Users } from 'lucide-react';
 
-const CTASection = ({ onBookDemo }) => {
+const CTASection = () => {
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      const navbarHeight = 80;
+      const elementPosition = element.offsetTop - navbarHeight;
+      window.scrollTo({
+        top: elementPosition,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 to-purple-700 relative overflow-hidden">
       {/* Background decorations */}
@@ -49,7 +61,7 @@ const CTASection = ({ onBookDemo }) => {
           <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
             <Button 
               size="lg"
-              onClick={onBookDemo}
+              onClick={() => scrollToSection('demo')}
               className="bg-white text-blue-600 hover:bg-gray-100 px-12 py-7 text-xl font-bold rounded-xl shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-105"
             >
               Book Free Demo Now

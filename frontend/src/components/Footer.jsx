@@ -2,10 +2,15 @@ import React from 'react';
 import { Mail, Phone, MapPin, Instagram, Facebook, Youtube } from 'lucide-react';
 
 const Footer = () => {
-  const scrollToDemo = () => {
-    const demoSection = document.getElementById('demo-booking');
-    if (demoSection) {
-      demoSection.scrollIntoView({ behavior: 'smooth' });
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      const navbarHeight = 80;
+      const elementPosition = element.offsetTop - navbarHeight;
+      window.scrollTo({
+        top: elementPosition,
+        behavior: 'smooth'
+      });
     }
   };
 
@@ -75,19 +80,19 @@ const Footer = () => {
                 </a>
               </li>
               <li>
-                <button onClick={scrollToDemo} className="hover:text-blue-400 transition-colors text-base">
+                <button onClick={() => scrollToSection('demo')} className="hover:text-blue-400 transition-colors text-base">
                   Book Demo
                 </button>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-blue-400 transition-colors text-base">
+                <button onClick={() => scrollToSection('pricing')} className="hover:text-blue-400 transition-colors text-base">
                   Pricing
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#contact" className="hover:text-blue-400 transition-colors text-base">
+                <button onClick={() => scrollToSection('contact')} className="hover:text-blue-400 transition-colors text-base">
                   Contact
-                </a>
+                </button>
               </li>
             </ul>
           </div>

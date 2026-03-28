@@ -4,8 +4,20 @@ import { Badge } from './ui/badge';
 import { ArrowRight, Users } from 'lucide-react';
 
 const Hero = ({ onBookDemo, onJoinNow }) => {
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      const navbarHeight = 80;
+      const elementPosition = element.offsetTop - navbarHeight;
+      window.scrollTo({
+        top: elementPosition,
+        behavior: 'smooth'
+      });
+    }
+  };
+
   return (
-    <section className="relative bg-gradient-to-b from-blue-50 to-white py-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section id="home" className="relative bg-gradient-to-b from-blue-50 to-white py-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Background decoration */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-blue-100 rounded-full filter blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2"></div>
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-50 rounded-full filter blur-3xl opacity-40 translate-y-1/2 -translate-x-1/2"></div>
@@ -33,7 +45,7 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
               <Button 
                 size="lg" 
                 className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-6 text-lg font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                onClick={onBookDemo}
+                onClick={() => scrollToSection('demo')}
               >
                 Book Free Demo
                 <ArrowRight className="ml-2 w-6 h-6" />
@@ -43,7 +55,7 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
                 size="lg" 
                 variant="outline"
                 className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-10 py-6 text-lg font-bold rounded-xl transition-all duration-300"
-                onClick={onJoinNow}
+                onClick={() => scrollToSection('pricing')}
               >
                 Join Now
               </Button>

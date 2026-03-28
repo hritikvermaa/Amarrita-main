@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from './ui/button';
 import { ArrowRight, AlertCircle } from 'lucide-react';
 
-const DirectJoin = ({ onJoinNow }) => {
+const DirectJoin = () => {
   return (
     <section className="py-28 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 to-blue-700">
       <div className="max-w-5xl mx-auto">
@@ -22,7 +22,10 @@ const DirectJoin = ({ onJoinNow }) => {
           <Button 
             size="lg"
             className="bg-blue-600 hover:bg-blue-700 text-white px-12 py-7 text-lg font-semibold rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 mb-8"
-            onClick={onJoinNow}
+            onClick={() => {
+              const paymentEvent = new CustomEvent('openPaymentDialog');
+              window.dispatchEvent(paymentEvent);
+            }}
           >
             Join Super 10 Now
             <ArrowRight className="ml-2 w-6 h-6" />

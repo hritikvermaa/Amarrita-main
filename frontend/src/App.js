@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "@/App.css";
 import { Toaster } from '@/components/ui/sonner';
 import Header from '@/components/Header';
@@ -17,30 +17,31 @@ import PaymentDialog from '@/components/PaymentDialog';
 function App() {
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
 
-  const scrollToDemo = () => {
-    const demoSection = document.getElementById('demo-booking');
-    if (demoSection) {
-      demoSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  // Listen for payment dialog open events
+  useEffect(() => {
+    const handleOpenPaymentDialog = () => {
+      setIsPaymentDialogOpen(true);
+    };
 
-  const handleJoinNow = () => {
-    setIsPaymentDialogOpen(true);
-  };
+    window.addEventListener('openPaymentDialog', handleOpenPaymentDialog);
+    return () => {
+      window.removeEventListener('openPaymentDialog', handleOpenPaymentDialog);
+    };
+  }, []);
 
   return (
     <div className="App">
       <Toaster position="top-center" richColors />
-      <Header onBookDemo={scrollToDemo} />
-      <Hero onBookDemo={scrollToDemo} onJoinNow={handleJoinNow} />
+      <Header />
+      <Hero />
       <ProgramSection />
       <TrustSection />
       <DemoBooking />
-      <Pricing onStartAfterDemo={scrollToDemo} onJoinNow={handleJoinNow} />
-      <DirectJoin onJoinNow={handleJoinNow} />
+      <Pricing />
+      <DirectJoin />
       <Testimonials />
       <FAQ />
-      <CTASection onBookDemo={scrollToDemo} />
+      <CTASection />
       <Footer />
       <PaymentDialog isOpen={isPaymentDialogOpen} onClose={() => setIsPaymentDialogOpen(false)} />
     </div>
