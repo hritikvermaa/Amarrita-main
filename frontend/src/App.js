@@ -13,9 +13,11 @@ import FAQ from '@/components/FAQ';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
 import PaymentDialog from '@/components/PaymentDialog';
+import AdminRouter from '@/components/admin/AdminRouter';
 
 function App() {
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+  const [isAdminRoute, setIsAdminRoute] = useState(false);
 
   // Listen for payment dialog open events
   useEffect(() => {
@@ -29,6 +31,28 @@ function App() {
     };
   }, []);
 
+  // Check for admin route
+  useEffect(() => {
+    const checkRoute = () => {
+      setIsAdminRoute(window.location.hash.includes('/admin'));
+    };
+
+    checkRoute();
+    window.addEventListener('hashchange', checkRoute);
+    return () => window.removeEventListener('hashchange', checkRoute);
+  }, []);
+
+  // Render admin panel if on admin route
+  if (isAdminRoute) {
+    return (
+      <div className="App">
+        <Toaster position="top-center" richColors />
+        <AdminRouter />
+      </div>
+    );
+  }
+
+  // Render main landing page
   return (
     <div className="App">
       <Toaster position="top-center" richColors />
