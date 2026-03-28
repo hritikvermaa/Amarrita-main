@@ -1,35 +1,72 @@
 // Mock data for Amarita Classes landing page
 
-export const benefits = [
+export const programs = [
+  {
+    id: 1,
+    title: "Classes 6–10",
+    subtitle: "Strong Foundation Program",
+    description: "Build a solid academic foundation with personalized attention in core subjects. Focus on concept clarity and consistent improvement.",
+    features: [
+      "NCERT & State Board syllabus coverage",
+      "Regular tests and assessments",
+      "Concept-based learning approach",
+      "Parent-teacher meetings"
+    ],
+    icon: "BookOpen",
+    gradient: "from-blue-500 to-cyan-500"
+  },
+  {
+    id: 2,
+    title: "Classes 11–12 & Droppers",
+    subtitle: "IIT-JEE Preparation",
+    description: "Intensive coaching for JEE Main & Advanced with experienced faculty. Small batch size ensures focused preparation.",
+    features: [
+      "JEE Main & Advanced syllabus",
+      "Daily practice problems (DPP)",
+      "Mock tests and analysis",
+      "Doubt clearing sessions"
+    ],
+    icon: "Trophy",
+    gradient: "from-purple-500 to-pink-500"
+  }
+];
+
+export const trustPoints = [
   {
     id: 1,
     title: "Only 10 Students Per Batch",
-    description: "Exclusive small batch size ensures every student gets the attention they deserve.",
+    description: "Exclusive small batch size ensures every student gets individual attention from teachers.",
     icon: "Users"
   },
   {
     id: 2,
-    title: "Personal Attention",
-    description: "Direct interaction with teachers for personalized learning experience.",
+    title: "Personalized Attention",
+    description: "Direct interaction with teachers for customized learning plans and individual progress tracking.",
     icon: "UserCheck"
   },
   {
     id: 3,
-    title: "Faster Doubt Solving",
-    description: "Get your doubts cleared instantly without waiting in long queues.",
-    icon: "Zap"
+    title: "Dedicated Doubt Solving",
+    description: "Unlimited doubt clearing sessions to ensure no concept is left unclear.",
+    icon: "MessageSquare"
   },
   {
     id: 4,
-    title: "Performance Tracking",
-    description: "Regular assessments and detailed progress reports for parents.",
-    icon: "BarChart3"
+    title: "Proven Results",
+    description: "Track record of significant improvement in marks and ranks across all batches.",
+    icon: "TrendingUp"
   },
   {
     id: 5,
-    title: "Better Results",
-    description: "Proven track record of improving student performance and grades.",
-    icon: "TrendingUp"
+    title: "Structured Learning",
+    description: "Well-planned curriculum with regular assessments and progress tracking.",
+    icon: "BookCheck"
+  },
+  {
+    id: 6,
+    title: "Expert Faculty",
+    description: "Experienced teachers dedicated to student success and academic excellence.",
+    icon: "GraduationCap"
   }
 ];
 
@@ -37,62 +74,67 @@ export const testimonials = [
   {
     id: 1,
     name: "Mrs. Priya Sharma",
-    studentName: "Aarav",
-    grade: "Class 9",
-    text: "My son's marks improved from 65% to 88% in just 3 months! The personal attention in Super 10 batches made all the difference.",
-    rating: 5,
-    image: "https://images.pexels.com/photos/3231358/pexels-photo-3231358.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    studentName: "Aarav Sharma",
+    grade: "Class 10, CBSE",
+    text: "My son's board exam marks improved from 68% to 91% in just one year! The small batch size at Amarita Classes made all the difference. Teachers knew exactly where Aarav needed help.",
+    rating: 5
   },
   {
     id: 2,
     name: "Mr. Rajesh Kumar",
-    studentName: "Diya",
-    grade: "Class 10",
-    text: "The teachers give individual attention to each child. My daughter's confidence has grown tremendously. Highly recommend Amarita Classes!",
-    rating: 5,
-    image: "https://images.pexels.com/photos/3231359/pexels-photo-3231359.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    studentName: "Diya Kumar",
+    grade: "Class 11, JEE Aspirant",
+    text: "The personal attention and dedicated doubt solving sessions have been incredible. Diya's confidence in Physics and Maths has grown tremendously. Best decision we made for her JEE preparation!",
+    rating: 5
   },
   {
     id: 3,
     name: "Mrs. Anjali Patel",
-    studentName: "Rohan",
-    grade: "Class 8",
-    text: "Best decision we made! Small batch size means the teacher knows exactly where Rohan needs help. His math scores went from 70 to 92!",
-    rating: 5,
-    image: "https://images.unsplash.com/photo-1572847748080-bac263fae977"
+    studentName: "Rohan Patel",
+    grade: "Class 9, CBSE",
+    text: "Rohan was struggling with Math and Science. After joining Amarita Classes, his understanding improved dramatically. The teachers take time to explain concepts until students truly understand.",
+    rating: 5
+  },
+  {
+    id: 4,
+    name: "Mr. Vikram Singh",
+    studentName: "Arjun Singh",
+    grade: "JEE Dropper",
+    text: "As a dropper, I needed focused guidance. The small batch at Amarita Classes gave me the attention I needed. My JEE Main percentile improved from 87 to 96.5!",
+    rating: 5
   }
 ];
 
 export const faqs = [
   {
     id: 1,
-    question: "What is Super 10?",
-    answer: "Super 10 is our exclusive small batch program with only 10 students per batch. This ensures personalized attention, faster doubt solving, and better learning outcomes for every student."
+    question: "What is the Super 10 batch concept?",
+    answer: "Super 10 is our unique small batch program with a maximum of 10 students per batch. This ensures personalized attention, faster doubt resolution, and better learning outcomes for every student."
   },
   {
     id: 2,
-    question: "Is the demo class compulsory?",
-    answer: "No, the demo class is not compulsory but highly recommended. It helps your child experience our teaching methodology and you can assess if our Super 10 program is the right fit."
+    question: "Which classes and programs do you offer?",
+    answer: "We offer two main programs: 1) Strong Foundation Program for Classes 6-10 covering NCERT and State Board syllabus, and 2) IIT-JEE Preparation for Classes 11-12 and Droppers covering JEE Main and Advanced syllabus."
   },
   {
     id: 3,
-    question: "How does the payment work?",
-    answer: "We offer a simple monthly subscription at ₹2000/month with auto-debit facility. The amount is automatically debited on the same date every month. You can cancel anytime without any penalty."
+    question: "How is the demo class conducted?",
+    answer: "The demo class is a free trial session where students can experience our teaching methodology. It includes concept explanation, problem-solving, and interaction with faculty. Parents can attend to understand our approach."
   },
   {
     id: 4,
-    question: "Can I cancel the subscription anytime?",
-    answer: "Yes, absolutely! You can cancel your subscription anytime. Simply inform us before your next billing cycle, and no further charges will be applied."
+    question: "What is the fee structure?",
+    answer: "Our fee is ₹2,000 per month with auto-debit facility for convenience. You can cancel anytime without any penalty. We believe in transparent pricing with no hidden costs."
   },
   {
     id: 5,
-    question: "What subjects are covered?",
-    answer: "We cover all major subjects including Mathematics, Science, English, and Social Studies. Our curriculum is aligned with CBSE, ICSE, and State Board syllabi."
+    question: "How do you ensure student progress?",
+    answer: "We conduct regular tests, provide detailed progress reports, and hold parent-teacher meetings. With only 10 students per batch, teachers can closely monitor each student's performance and address weak areas immediately."
   },
   {
     id: 6,
-    question: "How do you track student performance?",
-    answer: "We conduct regular tests and assessments. Parents receive detailed monthly progress reports highlighting strengths, areas of improvement, and personalized recommendations."
+    question: "Can I visit your center?",
+    answer: "Yes! We welcome parents to visit our center at C-83 Phase 1, Katwaria Sarai, New Delhi - 110016. You can call us at +91 8368118716 to schedule a visit."
   }
 ];
 
@@ -110,17 +152,19 @@ export const grades = [
   "Class 8",
   "Class 9",
   "Class 10",
-  "Class 11",
-  "Class 12"
+  "Class 11 (JEE)",
+  "Class 12 (JEE)",
+  "JEE Dropper"
 ];
 
 export const pricingFeatures = [
   "Live interactive classes",
   "Maximum 10 students per batch",
-  "Personal attention from teachers",
+  "Personal attention from expert teachers",
   "Monthly progress tracking",
   "Regular doubt solving sessions",
   "Study materials included",
   "Recorded class access",
-  "Parent-teacher meetings"
+  "Parent-teacher meetings",
+  "Regular tests and assessments"
 ];

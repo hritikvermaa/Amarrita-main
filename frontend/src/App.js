@@ -3,12 +3,14 @@ import "@/App.css";
 import { Toaster } from '@/components/ui/sonner';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import Benefits from '@/components/Benefits';
+import ProgramSection from '@/components/ProgramSection';
+import TrustSection from '@/components/TrustSection';
 import DemoBooking from '@/components/DemoBooking';
 import Pricing from '@/components/Pricing';
 import DirectJoin from '@/components/DirectJoin';
 import Testimonials from '@/components/Testimonials';
 import FAQ from '@/components/FAQ';
+import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
 import PaymentDialog from '@/components/PaymentDialog';
 
@@ -31,12 +33,14 @@ function App() {
       <Toaster position="top-center" richColors />
       <Header onBookDemo={scrollToDemo} />
       <Hero onBookDemo={scrollToDemo} onJoinNow={handleJoinNow} />
-      <Benefits />
+      <ProgramSection />
+      <TrustSection />
       <DemoBooking />
       <Pricing onStartAfterDemo={scrollToDemo} onJoinNow={handleJoinNow} />
       <DirectJoin onJoinNow={handleJoinNow} />
       <Testimonials />
       <FAQ />
+      <CTASection onBookDemo={scrollToDemo} />
       <Footer />
       <PaymentDialog isOpen={isPaymentDialogOpen} onClose={() => setIsPaymentDialogOpen(false)} />
     </div>
