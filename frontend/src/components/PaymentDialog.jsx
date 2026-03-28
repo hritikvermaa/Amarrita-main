@@ -64,8 +64,18 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         amount: amount,
         currency: currency,
         name: 'Amarita Classes',
-        description: 'Super 10 Monthly Plan',
+        description: 'Super 10 Monthly Plan - Autopay Subscription',
         order_id: orderId,
+        // Enable multiple payment methods
+        method: {
+          card: true,
+          upi: true,
+          netbanking: false,
+          wallet: false
+        },
+        // Recurring payment configuration for subscription
+        recurring: '1',
+        subscription_card_change: '1',
         handler: async function (response) {
           try {
             // Verify payment
@@ -101,13 +111,22 @@ const PaymentDialog = ({ isOpen, onClose }) => {
           name: formData.parentName,
           contact: formData.phone
         },
+        notes: {
+          program: 'Super 10',
+          subscription_type: 'monthly',
+          grade: formData.grade
+        },
         theme: {
-          color: '#2563EB'
+          color: '#2563EB',
+          backdrop_color: 'rgba(0, 0, 0, 0.5)'
         },
         modal: {
           ondismiss: function() {
             setIsProcessing(false);
-          }
+          },
+          escape: true,
+          backdropclose: false,
+          confirm_close: true
         }
       };
 
@@ -127,7 +146,8 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-gray-900">Join Super 10 Now</DialogTitle>
           <DialogDescription className="text-base text-gray-600">
-            Complete your enrollment - ₹2,000/month
+            Complete your enrollment - ₹2,000/month autopay<br/>
+            <span className="text-sm text-gray-500 mt-1 inline-block">Choose your preferred payment method: UPI or Card</span>
           </DialogDescription>
         </DialogHeader>
 
@@ -210,13 +230,22 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 Processing...
               </>
             ) : (
-              'Proceed to Payment'
+              'Choose Payment Method'
             )}
           </Button>
 
-          <p className="text-center text-sm text-gray-500">
-            Secure payment powered by Razorpay
-          </p>
+          <div className="space-y-2 text-center">
+            <p className="text-sm text-gray-600 font-medium">
+              Available payment methods:
+            </p>
+            <div className="flex justify-center gap-4 text-xs text-gray-500">
+              <span className="bg-blue-50 px-3 py-1 rounded-full">💳 Credit/Debit Card</span>
+              <span className="bg-purple-50 px-3 py-1 rounded-full">📱 UPI Autopay</span>
+            </div>
+            <p className="text-xs text-gray-500 pt-2">
+              Secure payment powered by Razorpay
+            </p>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
