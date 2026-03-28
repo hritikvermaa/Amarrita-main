@@ -5,45 +5,44 @@ import { ArrowRight, Users } from 'lucide-react';
 
 const Hero = ({ onBookDemo, onJoinNow }) => {
   return (
-    <section className="relative bg-gradient-to-b from-blue-50 via-white to-gray-50 py-40 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section className="relative bg-gradient-to-b from-blue-50 to-white py-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-100 rounded-full filter blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2"></div>
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-50 rounded-full filter blur-3xl opacity-40 translate-y-1/2 -translate-x-1/2"></div>
+      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-100 rounded-full filter blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2"></div>
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-50 rounded-full filter blur-3xl opacity-40 translate-y-1/2 -translate-x-1/2"></div>
       
       <div className="max-w-7xl mx-auto relative z-10">
-        <div className="grid lg:grid-cols-2 gap-20 lg:gap-24 items-center">
+        <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* Left Content */}
-          <div className="text-left space-y-10">
-            <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:from-green-600 hover:to-emerald-600 border-0 px-6 py-3 text-base font-bold inline-flex items-center gap-2 shadow-lg">
-              <Users className="w-5 h-5" />
+          <div className="text-left space-y-8">
+            <Badge className="bg-green-500 text-white hover:bg-green-600 border-0 px-5 py-2.5 text-sm font-bold inline-flex items-center gap-2 shadow-lg">
+              <Users className="w-4 h-4" />
               Limited Seats – Only 10 per Batch
             </Badge>
             
-            <h1 className="text-6xl sm:text-7xl lg:text-8xl font-extrabold text-gray-900 leading-[1.05] tracking-tight">
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 leading-tight tracking-tight">
               Amarita Classes –{' '}
-              <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent block mt-3">Super 10 Batches</span>{' '}
-              <span className="block mt-3">for Better Results</span>
+              <span className="text-blue-600 block mt-2">Super 10 Batches</span>{' '}
+              <span className="block mt-2">for Better Results</span>
             </h1>
             
-            <p className="text-2xl sm:text-3xl text-gray-600 leading-relaxed max-w-xl font-medium">
-              Only 10 students per batch for personalized attention. 
-              Experience focused learning with direct teacher interaction and faster doubt solving.
+            <p className="text-xl sm:text-2xl text-gray-600 leading-relaxed max-w-xl">
+              Only 10 students per batch for personalized attention and higher academic performance.
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-6 pt-8">
+            <div className="flex flex-col sm:flex-row gap-5 pt-4">
               <Button 
                 size="lg" 
-                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-14 py-8 text-xl font-bold rounded-2xl shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-105"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-6 text-lg font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                 onClick={onBookDemo}
               >
                 Book Free Demo
-                <ArrowRight className="ml-3 w-7 h-7" />
+                <ArrowRight className="ml-2 w-6 h-6" />
               </Button>
               
               <Button 
                 size="lg" 
                 variant="outline"
-                className="border-3 border-blue-600 text-blue-600 hover:bg-blue-50 px-14 py-8 text-xl font-bold rounded-2xl transition-all duration-300 hover:border-blue-700"
+                className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-10 py-6 text-lg font-bold rounded-xl transition-all duration-300"
                 onClick={onJoinNow}
               >
                 Join Now
@@ -51,22 +50,22 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
             </div>
             
             {/* Trust indicators */}
-            <div className="flex flex-wrap gap-10 pt-10 text-lg text-gray-700">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl shadow-lg flex items-center justify-center">
-                  <div className="w-3 h-3 bg-white rounded-full"></div>
+            <div className="flex flex-wrap gap-8 pt-6 text-base text-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-green-500 rounded-xl shadow-md flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 bg-white rounded-full"></div>
                 </div>
                 <span className="font-bold">500+ Happy Students</span>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl shadow-lg flex items-center justify-center">
-                  <div className="w-3 h-3 bg-white rounded-full"></div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-500 rounded-xl shadow-md flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 bg-white rounded-full"></div>
                 </div>
                 <span className="font-bold">95% Results Improvement</span>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-2xl shadow-lg flex items-center justify-center">
-                  <div className="w-3 h-3 bg-white rounded-full"></div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-purple-500 rounded-xl shadow-md flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 bg-white rounded-full"></div>
                 </div>
                 <span className="font-bold">Expert Teachers</span>
               </div>
@@ -74,22 +73,22 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
           </div>
           
           {/* Right Image */}
-          <div className="relative lg:pl-8">
-            <div className="relative rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-gray-200 transform hover:scale-105 transition-transform duration-500">
+          <div className="relative">
+            <div className="relative rounded-3xl overflow-hidden shadow-2xl">
               <img 
                 src="https://images.pexels.com/photos/5676734/pexels-photo-5676734.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
                 alt="Students learning in small group"
                 className="w-full h-auto object-cover"
               />
               {/* Overlay badge */}
-              <div className="absolute bottom-10 left-10 bg-white/95 backdrop-blur-md rounded-3xl px-10 py-6 shadow-2xl ring-1 ring-gray-100">
-                <div className="flex items-center gap-6">
-                  <div className="bg-gradient-to-br from-blue-500 to-blue-700 p-5 rounded-2xl shadow-lg">
-                    <Users className="w-9 h-9 text-white" />
+              <div className="absolute bottom-8 left-8 bg-white rounded-2xl px-8 py-5 shadow-2xl">
+                <div className="flex items-center gap-4">
+                  <div className="bg-blue-500 p-4 rounded-xl">
+                    <Users className="w-7 h-7 text-white" />
                   </div>
                   <div>
-                    <div className="text-4xl font-extrabold text-gray-900">10</div>
-                    <div className="text-base text-gray-600 font-semibold">Students/Batch</div>
+                    <div className="text-3xl font-bold text-gray-900">10</div>
+                    <div className="text-sm text-gray-600 font-medium">Students/Batch</div>
                   </div>
                 </div>
               </div>
