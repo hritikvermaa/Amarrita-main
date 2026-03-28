@@ -32,7 +32,7 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
             </Badge>
             
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 leading-tight tracking-tight">
-              Amarita Classes –{' '}
+              Amarita Classes{' '}
               <span className="text-blue-600 block mt-2">Super 10 Batches</span>{' '}
               <span className="block mt-2">for Better Results</span>
             </h1>
@@ -42,21 +42,21 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-5 pt-4">
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-6 text-lg font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                onClick={() => scrollToSection('demo')}
-              >
+                onClick={() => scrollToSection('demo')}>
+
                 Book Free Demo
                 <ArrowRight className="ml-2 w-6 h-6" />
               </Button>
               
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 variant="outline"
                 className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-10 py-6 text-lg font-bold rounded-xl transition-all duration-300"
-                onClick={() => scrollToSection('pricing')}
-              >
+                onClick={() => scrollToSection('pricing')}>
+
                 Join Now
               </Button>
             </div>
@@ -87,11 +87,11 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
           {/* Right Image */}
           <div className="relative">
             <div className="relative rounded-3xl overflow-hidden shadow-2xl">
-              <img 
+              <img
                 src="https://images.pexels.com/photos/5676734/pexels-photo-5676734.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
                 alt="Students learning in small group"
-                className="w-full h-auto object-cover"
-              />
+                className="w-full h-auto object-cover" />
+
               {/* Overlay badge */}
               <div className="absolute bottom-8 left-8 bg-white rounded-2xl px-8 py-5 shadow-2xl">
                 <div className="flex items-center gap-4">
@@ -108,8 +108,8 @@ const Hero = ({ onBookDemo, onJoinNow }) => {
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>);
+
 };
 
 export default Hero;
