@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { LayoutDashboard, Users, UserCheck, CreditCard, LogOut, Menu, X } from 'lucide-react';
+import axios from 'axios';
 import { Button } from '../ui/button';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const AdminLayout = ({ children, activePage }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -11,6 +14,20 @@ const AdminLayout = ({ children, activePage }) => {
     { id: 'enrollments', label: 'Enrollments', icon: UserCheck, path: '/admin/enrollments' },
     { id: 'payments', label: 'Payments & Subscriptions', icon: CreditCard, path: '/admin/payments' }
   ];
+
+  const handleLogout = async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/api/auth/logout`, {}, { withCredentials: true });
+      localStorage.removeItem('admin_user');
+      window.location.href = '/#/admin';
+      window.location.reload();
+    } catch (error) {
+      console.error('Logout error:', error);
+      localStorage.removeItem('admin_user');
+      window.location.href = '/#/admin';
+      window.location.reload();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -34,10 +51,10 @@ const AdminLayout = ({ children, activePage }) => {
             <Button
               variant="outline"
               className="flex items-center gap-2"
-              onClick={() => window.location.href = '/'}
+              onClick={handleLogout}
             >
               <LogOut className="w-4 h-4" />
-              Exit Admin
+              Logout
             </Button>
           </div>
         </div>

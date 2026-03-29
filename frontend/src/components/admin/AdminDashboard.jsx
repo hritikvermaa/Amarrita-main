@@ -22,12 +22,17 @@ const AdminDashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/admin/stats`);
+      const response = await axios.get(`${BACKEND_URL}/api/admin/stats`, {
+        withCredentials: true
+      });
       if (response.data.success) {
         setStats(response.data.stats);
       }
     } catch (error) {
       console.error('Error fetching stats:', error);
+      if (error.response?.status === 401) {
+        window.location.reload();
+      }
     } finally {
       setLoading(false);
     }

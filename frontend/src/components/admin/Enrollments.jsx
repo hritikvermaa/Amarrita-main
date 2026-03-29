@@ -26,13 +26,18 @@ const Enrollments = () => {
 
   const fetchEnrollments = async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/enrollments`);
+      const response = await axios.get(`${BACKEND_URL}/api/enrollments`, {
+        withCredentials: true
+      });
       if (response.data.success) {
         setEnrollments(response.data.enrollments);
       }
     } catch (error) {
       console.error('Error fetching enrollments:', error);
       toast.error('Failed to fetch enrollments');
+      if (error.response?.status === 401) {
+        window.location.reload();
+      }
     } finally {
       setLoading(false);
     }
@@ -62,7 +67,11 @@ const Enrollments = () => {
   const handleToggleStatus = async (enrollmentId, currentStatus) => {
     const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
     try {
-      await axios.patch(`${BACKEND_URL}/api/admin/enrollments/${enrollmentId}?status=${newStatus}`);
+      await axios.patch(
+        `${BACKEND_URL}/api/admin/enrollments/${enrollmentId}?status=${newStatus}`,
+        {},
+        { withCredentials: true }
+      );
       toast.success(`Status updated to ${newStatus}`);
       fetchEnrollments();
     } catch (error) {

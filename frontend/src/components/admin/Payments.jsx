@@ -28,13 +28,18 @@ const Payments = () => {
 
   const fetchPayments = async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/admin/payments`);
+      const response = await axios.get(`${BACKEND_URL}/api/admin/payments`, {
+        withCredentials: true
+      });
       if (response.data.success) {
         setPayments(response.data.payments);
       }
     } catch (error) {
       console.error('Error fetching payments:', error);
       toast.error('Failed to fetch payments');
+      if (error.response?.status === 401) {
+        window.location.reload();
+      }
     } finally {
       setLoading(false);
     }

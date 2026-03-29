@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Depends
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -8,10 +9,12 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import razorpay
 import hmac
 import hashlib
+import bcrypt
+import jwt
 
 
 ROOT_DIR = Path(__file__).parent
@@ -41,6 +44,65 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# JWT Configuration
+JWT_ALGORITHM = "HS256"
+JWT_SECRET = os.environ.get('JWT_SECRET', '')
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'amaritclasses@gmail.com')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Amrita@123@')
+
+# Auth Helper Functions
+def hash_password(password: str) -> str:
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+    return hashed.decode("utf-8")
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+
+def create_access_token(user_id: str, email: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+        "type": "access"
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def create_refresh_token(user_id: str) -> str:
+    payload = {
+        "sub": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "type": "refresh"
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request) -> dict:
+    """Extract and verify JWT token from cookie or Authorization header"""
+    token = request.cookies.get("access_token")
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=401, detail="Invalid token type")
+        
+        # Find user in database
+        user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        user.pop("password_hash", None)
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 
 # Define Models
@@ -87,11 +149,94 @@ class PaymentVerification(BaseModel):
     phone: Optional[str] = None
     grade: Optional[str] = None
 
+# Auth Models
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: str
+
+
 
 # Routes
 @api_router.get("/")
 async def root():
     return {"message": "Amarita Classes API - Super 10 Program"}
+
+# Auth Endpoints
+@api_router.post("/auth/login")
+async def login(credentials: LoginRequest, request: Request):
+    try:
+        email = credentials.email.lower().strip()
+        password = credentials.password
+        
+        # Find user
+        user = await db.users.find_one({"email": email}, {"_id": 0})
+        if not user or not verify_password(password, user["password_hash"]):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Create tokens
+        access_token = create_access_token(user["id"], user["email"])
+        refresh_token = create_refresh_token(user["id"])
+        
+        # Create response
+        response = JSONResponse(content={
+            "success": True,
+            "user": {
+                "id": user["id"],
+                "email": user["email"],
+                "name": user["name"],
+                "role": user["role"]
+            }
+        })
+        
+        # Set httpOnly cookies
+        response.set_cookie(
+            key="access_token",
+            value=access_token,
+            httponly=True,
+            secure=False,
+            samesite="lax",
+            max_age=900,  # 15 minutes
+            path="/"
+        )
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_token,
+            httponly=True,
+            secure=False,
+            samesite="lax",
+            max_age=604800,  # 7 days
+            path="/"
+        )
+        
+        logger.info(f"User logged in: {user['email']}")
+        return response
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Login error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Login failed")
+
+@api_router.get("/auth/me")
+async def get_current_user_endpoint(request: Request, user: dict = Depends(get_current_user)):
+    return {
+        "success": True,
+        "user": user
+    }
+
+@api_router.post("/auth/logout")
+async def logout(request: Request):
+    response = JSONResponse(content={"success": True, "message": "Logged out successfully"})
+    response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/")
+    return response
+
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
@@ -255,9 +400,9 @@ async def get_enrollments():
         logger.error(f"Error fetching enrollments: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to fetch enrollments")
 
-# Admin endpoints
+# Admin endpoints (Protected)
 @api_router.get("/admin/stats")
-async def get_admin_stats():
+async def get_admin_stats(request: Request, user: dict = Depends(get_current_user)):
     try:
         total_demos = await db.demo_bookings.count_documents({})
         pending_demos = await db.demo_bookings.count_documents({"status": "pending"})
@@ -280,7 +425,7 @@ async def get_admin_stats():
         raise HTTPException(status_code=500, detail="Failed to fetch stats")
 
 @api_router.patch("/admin/demo-bookings/{booking_id}")
-async def update_demo_booking(booking_id: str, status: str):
+async def update_demo_booking(booking_id: str, status: str, request: Request, user: dict = Depends(get_current_user)):
     try:
         result = await db.demo_bookings.update_one(
             {"id": booking_id},
@@ -301,7 +446,7 @@ async def update_demo_booking(booking_id: str, status: str):
         raise HTTPException(status_code=500, detail="Failed to update booking")
 
 @api_router.post("/admin/convert-to-enrollment")
-async def convert_demo_to_enrollment(booking_id: str):
+async def convert_demo_to_enrollment(booking_id: str, request: Request, user: dict = Depends(get_current_user)):
     try:
         # Get demo booking
         booking = await db.demo_bookings.find_one({"id": booking_id}, {"_id": 0})
@@ -343,7 +488,7 @@ async def convert_demo_to_enrollment(booking_id: str):
         raise HTTPException(status_code=500, detail="Failed to convert booking")
 
 @api_router.patch("/admin/enrollments/{enrollment_id}")
-async def update_enrollment(enrollment_id: str, status: str):
+async def update_enrollment(enrollment_id: str, status: str, request: Request, user: dict = Depends(get_current_user)):
     try:
         result = await db.enrollments.update_one(
             {"id": enrollment_id},
@@ -364,7 +509,7 @@ async def update_enrollment(enrollment_id: str, status: str):
         raise HTTPException(status_code=500, detail="Failed to update enrollment")
 
 @api_router.get("/admin/payments")
-async def get_admin_payments():
+async def get_admin_payments(request: Request, user: dict = Depends(get_current_user)):
     try:
         # Get all payment orders
         payments = await db.payment_orders.find({}, {"_id": 0}).sort("createdAt", -1).to_list(100)
@@ -410,10 +555,95 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=["*"],
+    allow_origins=[
+        os.environ.get("FRONTEND_URL", "http://localhost:3000"),
+        "http://localhost:3000",
+        "https://super10-classes.preview.emergentagent.com"
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Admin seeding function
+async def seed_admin():
+    """Create or update admin user on startup"""
+    try:
+        admin_email = ADMIN_EMAIL.lower().strip()
+        existing = await db.users.find_one({"email": admin_email}, {"_id": 0})
+        
+        if existing is None:
+            # Create new admin
+            hashed = hash_password(ADMIN_PASSWORD)
+            admin_user = {
+                "id": str(uuid.uuid4()),
+                "email": admin_email,
+                "password_hash": hashed,
+                "name": "Admin",
+                "role": "admin",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(admin_user)
+            logger.info(f"Admin user created: {admin_email}")
+        else:
+            # Update password if changed
+            if not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
+                await db.users.update_one(
+                    {"email": admin_email},
+                    {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
+                )
+                logger.info(f"Admin password updated: {admin_email}")
+        
+        # Create indexes
+        await db.users.create_index("email", unique=True)
+        logger.info("Database indexes created")
+        
+        # Update test credentials file
+        creds_content = f"""# Test Credentials - Amarita Classes
+
+## Admin Login
+- **Email:** {ADMIN_EMAIL}
+- **Password:** {ADMIN_PASSWORD}
+- **Role:** admin
+
+## Auth Endpoints
+- POST /api/auth/login
+- GET /api/auth/me
+- POST /api/auth/logout
+
+## Razorpay Test Credentials
+- **Key ID:** rzp_test_SWLwjeq05RdhZk
+- **Key Secret:** VSDxEO8A0lMGW6jygwh0hTw8
+- **Environment:** Test Mode
+
+## Test Card Details (Razorpay Test Mode)
+- **Card Number:** 4111 1111 1111 1111
+- **CVV:** Any 3 digits
+- **Expiry:** Any future date
+- **Name:** Any name
+
+## Test Demo Booking
+- **Student Name:** Rohan Kumar
+- **Parent Name:** Mr. Rajesh Kumar
+- **Phone:** 9876543210
+- **Grade:** Class 9
+- **Time Slot:** Morning (10:00 AM - 12:00 PM)
+
+## MongoDB Collections
+- `users` - Admin and user accounts
+- `demo_bookings` - Stores demo class booking requests
+- `payment_orders` - Stores Razorpay payment orders
+- `enrollments` - Stores successful enrollments after payment
+"""
+        with open("/app/memory/test_credentials.md", "w") as f:
+            f.write(creds_content)
+        logger.info("Test credentials file updated")
+        
+    except Exception as e:
+        logger.error(f"Error seeding admin: {str(e)}")
+
+@app.on_event("startup")
+async def startup_event():
+    await seed_admin()
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

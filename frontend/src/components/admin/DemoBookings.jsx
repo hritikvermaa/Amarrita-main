@@ -26,13 +26,18 @@ const DemoBookings = () => {
 
   const fetchBookings = async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/api/demo-bookings`);
+      const response = await axios.get(`${BACKEND_URL}/api/demo-bookings`, {
+        withCredentials: true
+      });
       if (response.data.success) {
         setBookings(response.data.bookings);
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
       toast.error('Failed to fetch bookings');
+      if (error.response?.status === 401) {
+        window.location.reload();
+      }
     } finally {
       setLoading(false);
     }
@@ -61,7 +66,11 @@ const DemoBookings = () => {
 
   const handleMarkCompleted = async (bookingId) => {
     try {
-      await axios.patch(`${BACKEND_URL}/api/admin/demo-bookings/${bookingId}?status=completed`);
+      await axios.patch(
+        `${BACKEND_URL}/api/admin/demo-bookings/${bookingId}?status=completed`,
+        {},
+        { withCredentials: true }
+      );
       toast.success('Booking marked as completed');
       fetchBookings();
     } catch (error) {
@@ -72,7 +81,11 @@ const DemoBookings = () => {
 
   const handleConvertToEnrollment = async (bookingId) => {
     try {
-      await axios.post(`${BACKEND_URL}/api/admin/convert-to-enrollment?booking_id=${bookingId}`);
+      await axios.post(
+        `${BACKEND_URL}/api/admin/convert-to-enrollment?booking_id=${bookingId}`,
+        {},
+        { withCredentials: true }
+      );
       toast.success('Successfully converted to enrollment!');
       fetchBookings();
     } catch (error) {
