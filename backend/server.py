@@ -545,35 +545,45 @@ async def update_enrollment(enrollment_id: str, status: str, request: Request):
 @api_router.get("/admin/payments")
 async def get_admin_payments(request: Request):
     try:
-        # Get all payment orders
-        payments = await db.payment_orders.find({}, {"_id": 0}).sort("createdAt", -1).to_list(100)
-        
-        # Enrich with enrollment data
-        enriched_payments = []
-        for payment in payments:
-            # Find corresponding enrollment
-            enrollment = await db.enrollments.find_one(
-                {"orderId": payment.get("orderId")}, 
-                {"_id": 0}
-            )
-            
-            if enrollment:
-                payment_data = {
-                    "id": payment.get("orderId"),
-                    "studentName": enrollment.get("studentName", "N/A"),
-                    "parentName": enrollment.get("parentName", "N/A"),
-                    "phone": enrollment.get("phone", "N/A"),
-                    "subscriptionId": payment.get("orderId"),
-                    "paymentId": payment.get("paymentId", "N/A"),
-                    "amount": payment.get("amount", 300000) / 100,  # Convert from paise
-                    "currency": payment.get("currency", "INR"),
-                    "paymentStatus": payment.get("status", "pending"),
-                    "subscriptionStatus": enrollment.get("status", "active"),
-                    "createdAt": payment.get("createdAt"),
-                    "paidAt": payment.get("paidAt"),
-                    "nextBillingDate": None  # Can be calculated or stored
+        # Use MongoDB aggregation to join payments with enrollments in a single query (fixes N+1 problem)
+        pipeline = [
+            {"$sort": {"createdAt": -1}},
+            {"$limit": 100},
+            {
+                "$lookup": {
+                    "from": "enrollments",
+                    "localField": "orderId",
+                    "foreignField": "orderId",
+                    "as": "enrollment_data"
                 }
-                enriched_payments.append(payment_data)
+            },
+            {
+                "$unwind": {
+                    "path": "$enrollment_data",
+                    "preserveNullAndEmptyArrays": True
+                }
+            },
+            {
+                "$project": {
+                    "_id": 0,
+                    "id": "$orderId",
+                    "studentName": {"$ifNull": ["$enrollment_data.studentName", "N/A"]},
+                    "parentName": {"$ifNull": ["$enrollment_data.parentName", "N/A"]},
+                    "phone": {"$ifNull": ["$enrollment_data.phone", "N/A"]},
+                    "subscriptionId": "$orderId",
+                    "paymentId": {"$ifNull": ["$paymentId", "N/A"]},
+                    "amount": {"$divide": [{"$ifNull": ["$amount", 300000]}, 100]},
+                    "currency": {"$ifNull": ["$currency", "INR"]},
+                    "paymentStatus": {"$ifNull": ["$status", "pending"]},
+                    "subscriptionStatus": {"$ifNull": ["$enrollment_data.status", "active"]},
+                    "createdAt": "$createdAt",
+                    "paidAt": "$paidAt",
+                    "nextBillingDate": None
+                }
+            }
+        ]
+        
+        enriched_payments = await db.payment_orders.aggregate(pipeline).to_list(100)
         
         return {
             "success": True,
@@ -768,11 +778,7 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[
-        os.environ.get("FRONTEND_URL", "http://localhost:3000"),
-        "http://localhost:3000",
-        "https://super10-classes.preview.emergentagent.com"
-    ],
+    allow_origins=["*"],  # Allow all origins as configured in .env (CORS_ORIGINS="*")
     allow_methods=["*"],
     allow_headers=["*"],
 )
