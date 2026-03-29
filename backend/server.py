@@ -258,7 +258,7 @@ async def login(credentials: LoginRequest, request: Request):
         raise HTTPException(status_code=500, detail="Login failed")
 
 @api_router.get("/auth/me")
-async def get_current_user_endpoint(request: Request):
+async def get_current_user_endpoint(user: dict = Depends(get_current_user)):
     return {
         "success": True,
         "user": user
@@ -814,6 +814,13 @@ async def seed_admin():
         
         # Create indexes
         await db.users.create_index("email", unique=True)
+        # Create indexes for efficient sorting and querying
+        await db.demo_bookings.create_index([("createdAt", -1)])
+        await db.enrollments.create_index([("enrolledAt", -1)])
+        await db.batches.create_index([("created_at", -1)])
+        await db.payment_orders.create_index([("createdAt", -1)])
+        await db.payment_orders.create_index("orderId")
+        await db.enrollments.create_index("orderId")
         logger.info("Database indexes created")
         
         # Update test credentials file
