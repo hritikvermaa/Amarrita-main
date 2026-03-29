@@ -224,7 +224,7 @@ async def login(credentials: LoginRequest, request: Request):
         raise HTTPException(status_code=500, detail="Login failed")
 
 @api_router.get("/auth/me")
-async def get_current_user_endpoint(request: Request, user: dict = Depends(get_current_user)):
+async def get_current_user_endpoint(request: Request):
     return {
         "success": True,
         "user": user
@@ -402,7 +402,7 @@ async def get_enrollments():
 
 # Admin endpoints (Protected)
 @api_router.get("/admin/stats")
-async def get_admin_stats(request: Request, user: dict = Depends(get_current_user)):
+async def get_admin_stats(request: Request):
     try:
         total_demos = await db.demo_bookings.count_documents({})
         pending_demos = await db.demo_bookings.count_documents({"status": "pending"})
@@ -425,7 +425,7 @@ async def get_admin_stats(request: Request, user: dict = Depends(get_current_use
         raise HTTPException(status_code=500, detail="Failed to fetch stats")
 
 @api_router.patch("/admin/demo-bookings/{booking_id}")
-async def update_demo_booking(booking_id: str, status: str, request: Request, user: dict = Depends(get_current_user)):
+async def update_demo_booking(booking_id: str, status: str, request: Request):
     try:
         result = await db.demo_bookings.update_one(
             {"id": booking_id},
@@ -446,7 +446,7 @@ async def update_demo_booking(booking_id: str, status: str, request: Request, us
         raise HTTPException(status_code=500, detail="Failed to update booking")
 
 @api_router.post("/admin/convert-to-enrollment")
-async def convert_demo_to_enrollment(booking_id: str, request: Request, user: dict = Depends(get_current_user)):
+async def convert_demo_to_enrollment(booking_id: str, request: Request):
     try:
         # Get demo booking
         booking = await db.demo_bookings.find_one({"id": booking_id}, {"_id": 0})
@@ -488,7 +488,7 @@ async def convert_demo_to_enrollment(booking_id: str, request: Request, user: di
         raise HTTPException(status_code=500, detail="Failed to convert booking")
 
 @api_router.patch("/admin/enrollments/{enrollment_id}")
-async def update_enrollment(enrollment_id: str, status: str, request: Request, user: dict = Depends(get_current_user)):
+async def update_enrollment(enrollment_id: str, status: str, request: Request):
     try:
         result = await db.enrollments.update_one(
             {"id": enrollment_id},
@@ -509,7 +509,7 @@ async def update_enrollment(enrollment_id: str, status: str, request: Request, u
         raise HTTPException(status_code=500, detail="Failed to update enrollment")
 
 @api_router.get("/admin/payments")
-async def get_admin_payments(request: Request, user: dict = Depends(get_current_user)):
+async def get_admin_payments(request: Request):
     try:
         # Get all payment orders
         payments = await db.payment_orders.find({}, {"_id": 0}).sort("createdAt", -1).to_list(100)

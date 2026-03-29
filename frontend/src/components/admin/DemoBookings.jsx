@@ -27,7 +27,7 @@ const DemoBookings = () => {
   const fetchBookings = async () => {
     try {
       const response = await axios.get(`${BACKEND_URL}/api/demo-bookings`, {
-        withCredentials: true
+        // withCredentials: true (disabled due to CORS)
       });
       if (response.data.success) {
         setBookings(response.data.bookings);
@@ -68,8 +68,7 @@ const DemoBookings = () => {
     try {
       await axios.patch(
         `${BACKEND_URL}/api/admin/demo-bookings/${bookingId}?status=completed`,
-        {},
-        { withCredentials: true }
+        {}
       );
       toast.success('Booking marked as completed');
       fetchBookings();
@@ -83,8 +82,7 @@ const DemoBookings = () => {
     try {
       await axios.post(
         `${BACKEND_URL}/api/admin/convert-to-enrollment?booking_id=${bookingId}`,
-        {},
-        { withCredentials: true }
+        {}
       );
       toast.success('Successfully converted to enrollment!');
       fetchBookings();

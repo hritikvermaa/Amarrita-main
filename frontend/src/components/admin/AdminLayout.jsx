@@ -17,7 +17,6 @@ const AdminLayout = ({ children, activePage }) => {
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${BACKEND_URL}/api/auth/logout`, {}, { withCredentials: true });
       localStorage.removeItem('admin_user');
       window.location.href = '/#/admin';
       window.location.reload();

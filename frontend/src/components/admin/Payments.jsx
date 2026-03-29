@@ -29,7 +29,7 @@ const Payments = () => {
   const fetchPayments = async () => {
     try {
       const response = await axios.get(`${BACKEND_URL}/api/admin/payments`, {
-        withCredentials: true
+        // withCredentials: true (disabled due to CORS)
       });
       if (response.data.success) {
         setPayments(response.data.payments);

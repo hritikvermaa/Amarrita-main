@@ -27,7 +27,7 @@ const Enrollments = () => {
   const fetchEnrollments = async () => {
     try {
       const response = await axios.get(`${BACKEND_URL}/api/enrollments`, {
-        withCredentials: true
+        // withCredentials: true (disabled due to CORS)
       });
       if (response.data.success) {
         setEnrollments(response.data.enrollments);
@@ -69,8 +69,7 @@ const Enrollments = () => {
     try {
       await axios.patch(
         `${BACKEND_URL}/api/admin/enrollments/${enrollmentId}?status=${newStatus}`,
-        {},
-        { withCredentials: true }
+        {}
       );
       toast.success(`Status updated to ${newStatus}`);
       fetchEnrollments();

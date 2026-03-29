@@ -23,7 +23,7 @@ const AdminDashboard = () => {
   const fetchStats = async () => {
     try {
       const response = await axios.get(`${BACKEND_URL}/api/admin/stats`, {
-        withCredentials: true
+        // withCredentials: true (disabled due to CORS)
       });
       if (response.data.success) {
         setStats(response.data.stats);

@@ -20,8 +20,7 @@ const Login = ({ onLoginSuccess }) => {
     try {
       const response = await axios.post(
         `${BACKEND_URL}/api/auth/login`,
-        { email, password },
-        { withCredentials: true }
+        { email, password }
       );
 
       if (response.data.success) {
