@@ -15,6 +15,7 @@ import hmac
 import hashlib
 import bcrypt
 import jwt
+import asyncio
 
 
 ROOT_DIR = Path(__file__).parent
@@ -24,9 +25,18 @@ load_dotenv(ROOT_DIR / '.env')
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 
-# MongoDB connection
+# MongoDB connection with Atlas-compatible settings
 mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+# Configure MongoDB client with production-ready settings for Atlas
+client = AsyncIOMotorClient(
+    mongo_url,
+    serverSelectionTimeoutMS=5000,  # 5 second timeout for initial connection
+    connectTimeoutMS=10000,  # 10 second connection timeout
+    socketTimeoutMS=30000,  # 30 second socket timeout
+    maxPoolSize=50,  # Connection pool size
+    retryWrites=True,  # Enable retryable writes (Atlas default)
+    w='majority'  # Write concern for durability
+)
 db = client[os.environ['DB_NAME']]
 
 # Initialize Razorpay client
@@ -786,45 +796,71 @@ app.add_middleware(
 # Admin seeding function
 async def seed_admin():
     """Create or update admin user on startup"""
-    try:
-        admin_email = ADMIN_EMAIL.lower().strip()
-        existing = await db.users.find_one({"email": admin_email}, {"_id": 0})
+    max_retries = 3
+    retry_delay = 2
+    
+    for attempt in range(max_retries):
+        try:
+            admin_email = ADMIN_EMAIL.lower().strip()
+            existing = await db.users.find_one({"email": admin_email}, {"_id": 0})
+            
+            if existing is None:
+                # Create new admin
+                hashed = hash_password(ADMIN_PASSWORD)
+                admin_user = {
+                    "id": str(uuid.uuid4()),
+                    "email": admin_email,
+                    "password_hash": hashed,
+                    "name": "Admin",
+                    "role": "admin",
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                }
+                await db.users.insert_one(admin_user)
+                logger.info(f"Admin user created: {admin_email}")
+            else:
+                # Update password if changed
+                if not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
+                    await db.users.update_one(
+                        {"email": admin_email},
+                        {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
+                    )
+                    logger.info(f"Admin password updated: {admin_email}")
+            
+            # Create indexes with error handling (may already exist in Atlas)
+            try:
+                await db.users.create_index("email", unique=True)
+            except Exception as idx_error:
+                logger.debug(f"Index creation skipped (may already exist): {str(idx_error)}")
+            
+            # Create indexes for efficient sorting and querying
+            try:
+                await db.demo_bookings.create_index([("createdAt", -1)])
+                await db.enrollments.create_index([("enrolledAt", -1)])
+                await db.batches.create_index([("created_at", -1)])
+                await db.payment_orders.create_index([("createdAt", -1)])
+                await db.payment_orders.create_index("orderId")
+                await db.enrollments.create_index("orderId")
+                logger.info("Database indexes created")
+            except Exception as idx_error:
+                logger.warning(f"Some indexes may already exist: {str(idx_error)}")
+            
+            # Successfully completed
+            break
+            
+        except Exception as e:
+            logger.error(f"Error seeding admin (attempt {attempt + 1}/{max_retries}): {str(e)}")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(retry_delay)
+            else:
+                logger.error("Failed to seed admin after all retries - continuing startup anyway")
+                # Don't crash the application, continue startup even if seeding fails
         
-        if existing is None:
-            # Create new admin
-            hashed = hash_password(ADMIN_PASSWORD)
-            admin_user = {
-                "id": str(uuid.uuid4()),
-                "email": admin_email,
-                "password_hash": hashed,
-                "name": "Admin",
-                "role": "admin",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            await db.users.insert_one(admin_user)
-            logger.info(f"Admin user created: {admin_email}")
-        else:
-            # Update password if changed
-            if not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
-                await db.users.update_one(
-                    {"email": admin_email},
-                    {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
-                )
-                logger.info(f"Admin password updated: {admin_email}")
-        
-        # Create indexes
-        await db.users.create_index("email", unique=True)
-        # Create indexes for efficient sorting and querying
-        await db.demo_bookings.create_index([("createdAt", -1)])
-        await db.enrollments.create_index([("enrolledAt", -1)])
-        await db.batches.create_index([("created_at", -1)])
-        await db.payment_orders.create_index([("createdAt", -1)])
-        await db.payment_orders.create_index("orderId")
-        await db.enrollments.create_index("orderId")
-        logger.info("Database indexes created")
-        
-        # Update test credentials file
-        creds_content = f"""# Test Credentials - Amarita Classes
+        # Update test credentials file (with error handling for production)
+        try:
+            import os
+            os.makedirs("/app/memory", exist_ok=True)
+            
+            creds_content = f"""# Test Credentials - Amarita Classes
 
 ## Admin Login
 - **Email:** {ADMIN_EMAIL}
@@ -860,12 +896,12 @@ async def seed_admin():
 - `payment_orders` - Stores Razorpay payment orders
 - `enrollments` - Stores successful enrollments after payment
 """
-        with open("/app/memory/test_credentials.md", "w") as f:
-            f.write(creds_content)
-        logger.info("Test credentials file updated")
-        
-    except Exception as e:
-        logger.error(f"Error seeding admin: {str(e)}")
+            with open("/app/memory/test_credentials.md", "w") as f:
+                f.write(creds_content)
+            logger.info("Test credentials file updated")
+        except Exception as file_error:
+            logger.warning(f"Could not write test credentials file (non-critical): {str(file_error)}")
+            # Continue startup even if file write fails (production filesystem may be read-only)
 
 @app.on_event("startup")
 async def startup_event():
