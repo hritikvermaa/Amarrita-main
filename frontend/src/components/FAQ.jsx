@@ -46,10 +46,10 @@ const FAQ = () => {
             Our team is here to help you make the best decision for your child's education.
           </p>
           <a 
-            href="tel:+919876543210" 
+            href="tel:+918368118716" 
             className="text-blue-600 font-bold text-lg hover:text-blue-700 transition-colors inline-flex items-center gap-2"
           >
-            Call us at +91 98765 43210
+            Call us at +91 83681 18716
           </a>
         </div>
       </div>

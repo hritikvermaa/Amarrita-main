@@ -44,7 +44,7 @@ const Pricing = () => {
                 Super 10 Monthly Plan
               </CardTitle>
               <div className="flex items-baseline gap-3 mb-3">
-                <span className="text-6xl font-bold">₹2,000</span>
+                <span className="text-6xl font-bold">₹3,000</span>
                 <span className="text-2xl text-blue-100">/month</span>
               </div>
               <p className="text-blue-100 text-lg">

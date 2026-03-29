@@ -136,7 +136,7 @@ class DemoBooking(BaseModel):
 
 # Payment Models
 class PaymentOrderCreate(BaseModel):
-    amount: int  # Amount in paise (₹2000 = 200000 paise)
+    amount: int  # Amount in paise (₹3000 = 300000 paise)
     currency: str = "INR"
     receipt: Optional[str] = None
 
@@ -159,6 +159,40 @@ class UserResponse(BaseModel):
     email: str
     name: str
     role: str
+
+# Batch Models
+class BatchCreate(BaseModel):
+    batch_name: str
+    class_number: str  # e.g., "9", "10", "11"
+    batch_number: int  # e.g., 1, 2, 3
+    max_students: int = 10
+
+class Batch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    batch_name: str  # e.g., "Morning Batch 9 - 1"
+    class_number: str
+    batch_number: int
+    max_students: int = 10
+    current_count: int = 0
+    status: str = "available"  # available, almost_full, full
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Enhanced Enrollment Models
+class ManualEnrollmentCreate(BaseModel):
+    studentName: str
+    parentName: str
+    phone: str
+    grade: str
+    program: str  # Foundation or IIT-JEE
+    batch_id: Optional[str] = None
+    payment_method: str = "offline"  # offline or razorpay
+
+class EnrollmentUpdate(BaseModel):
+    batch_id: Optional[str] = None
+    status: Optional[str] = None
+    program: Optional[str] = None
+
 
 
 
@@ -531,7 +565,7 @@ async def get_admin_payments(request: Request):
                     "phone": enrollment.get("phone", "N/A"),
                     "subscriptionId": payment.get("orderId"),
                     "paymentId": payment.get("paymentId", "N/A"),
-                    "amount": payment.get("amount", 200000) / 100,  # Convert from paise
+                    "amount": payment.get("amount", 300000) / 100,  # Convert from paise
                     "currency": payment.get("currency", "INR"),
                     "paymentStatus": payment.get("status", "pending"),
                     "subscriptionStatus": enrollment.get("status", "active"),
@@ -548,6 +582,185 @@ async def get_admin_payments(request: Request):
     except Exception as e:
         logger.error(f"Error fetching payments: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to fetch payments")
+
+# Batch Management Endpoints
+@api_router.post("/admin/batches")
+async def create_batch(batch: BatchCreate, request: Request):
+    try:
+        # Auto-generate batch name
+        batch_name = f"Morning Batch {batch.class_number} - {batch.batch_number}"
+        
+        batch_obj = Batch(
+            batch_name=batch_name,
+            class_number=batch.class_number,
+            batch_number=batch.batch_number,
+            max_students=batch.max_students
+        )
+        
+        batch_dict = batch_obj.model_dump()
+        batch_dict['created_at'] = batch_dict['created_at'].isoformat()
+        
+        await db.batches.insert_one(batch_dict)
+        logger.info(f"Batch created: {batch_name}")
+        
+        return {
+            "success": True,
+            "message": "Batch created successfully",
+            "batch": batch_dict
+        }
+    except Exception as e:
+        logger.error(f"Error creating batch: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create batch")
+
+@api_router.get("/admin/batches")
+async def get_batches(request: Request):
+    try:
+        batches = await db.batches.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+        return {
+            "success": True,
+            "batches": batches
+        }
+    except Exception as e:
+        logger.error(f"Error fetching batches: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to fetch batches")
+
+@api_router.patch("/admin/batches/{batch_id}")
+async def update_batch(batch_id: str, current_count: int, request: Request):
+    try:
+        # Calculate status based on count
+        batch = await db.batches.find_one({"id": batch_id}, {"_id": 0})
+        if not batch:
+            raise HTTPException(status_code=404, detail="Batch not found")
+        
+        max_students = batch.get("max_students", 10)
+        status = "full" if current_count >= max_students else ("almost_full" if current_count >= max_students - 2 else "available")
+        
+        result = await db.batches.update_one(
+            {"id": batch_id},
+            {"$set": {"current_count": current_count, "status": status}}
+        )
+        
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="Batch not found")
+        
+        return {
+            "success": True,
+            "message": "Batch updated successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating batch: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to update batch")
+
+# Manual Enrollment Endpoint
+@api_router.post("/admin/manual-enrollment")
+async def create_manual_enrollment(enrollment_data: ManualEnrollmentCreate, request: Request):
+    try:
+        # Create enrollment record
+        enrollment = {
+            "id": str(uuid.uuid4()),
+            "studentName": enrollment_data.studentName,
+            "parentName": enrollment_data.parentName,
+            "phone": enrollment_data.phone,
+            "grade": enrollment_data.grade,
+            "program": enrollment_data.program,
+            "batch_id": enrollment_data.batch_id,
+            "enrolledAt": datetime.now(timezone.utc).isoformat(),
+            "status": "active",
+            "enrollment_type": "manual",
+            "payment_method": enrollment_data.payment_method,
+            "payment_status": "paid_offline" if enrollment_data.payment_method == "offline" else "pending"
+        }
+        
+        await db.enrollments.insert_one(enrollment)
+        
+        # Update batch count if batch assigned
+        if enrollment_data.batch_id:
+            batch = await db.batches.find_one({"id": enrollment_data.batch_id}, {"_id": 0})
+            if batch:
+                new_count = batch.get("current_count", 0) + 1
+                max_students = batch.get("max_students", 10)
+                
+                if new_count > max_students:
+                    raise HTTPException(status_code=400, detail="Batch is full")
+                
+                status = "full" if new_count >= max_students else ("almost_full" if new_count >= max_students - 2 else "available")
+                
+                await db.batches.update_one(
+                    {"id": enrollment_data.batch_id},
+                    {"$set": {"current_count": new_count, "status": status}}
+                )
+        
+        logger.info(f"Manual enrollment created: {enrollment['id']}")
+        
+        return {
+            "success": True,
+            "message": "Student enrolled successfully",
+            "enrollment": enrollment
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating manual enrollment: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create enrollment")
+
+@api_router.patch("/admin/enrollments/{enrollment_id}/batch")
+async def assign_batch(enrollment_id: str, batch_id: str, request: Request):
+    try:
+        # Get current enrollment
+        enrollment = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="Enrollment not found")
+        
+        old_batch_id = enrollment.get("batch_id")
+        
+        # Check new batch capacity
+        new_batch = await db.batches.find_one({"id": batch_id}, {"_id": 0})
+        if not new_batch:
+            raise HTTPException(status_code=404, detail="Batch not found")
+        
+        if new_batch.get("current_count", 0) >= new_batch.get("max_students", 10):
+            raise HTTPException(status_code=400, detail="New batch is full")
+        
+        # Update enrollment
+        await db.enrollments.update_one(
+            {"id": enrollment_id},
+            {"$set": {"batch_id": batch_id}}
+        )
+        
+        # Update old batch count
+        if old_batch_id:
+            old_batch = await db.batches.find_one({"id": old_batch_id}, {"_id": 0})
+            if old_batch:
+                new_count = max(0, old_batch.get("current_count", 0) - 1)
+                max_students = old_batch.get("max_students", 10)
+                status = "full" if new_count >= max_students else ("almost_full" if new_count >= max_students - 2 else "available")
+                
+                await db.batches.update_one(
+                    {"id": old_batch_id},
+                    {"$set": {"current_count": new_count, "status": status}}
+                )
+        
+        # Update new batch count
+        new_count = new_batch.get("current_count", 0) + 1
+        max_students = new_batch.get("max_students", 10)
+        status = "full" if new_count >= max_students else ("almost_full" if new_count >= max_students - 2 else "available")
+        
+        await db.batches.update_one(
+            {"id": batch_id},
+            {"$set": {"current_count": new_count, "status": status}}
+        )
+        
+        return {
+            "success": True,
+            "message": "Batch assigned successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error assigning batch: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to assign batch")
 
 # Include the router in the main app
 app.include_router(api_router)

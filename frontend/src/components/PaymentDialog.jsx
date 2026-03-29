@@ -52,7 +52,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
       // Create order
       const orderResponse = await axios.post(`${BACKEND_URL}/api/create-payment-order`, {
-        amount: 200000, // ₹2000 in paise
+        amount: 300000, // ₹3000 in paise
         currency: 'INR'
       });
 
@@ -146,7 +146,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-gray-900">Join Super 10 Now</DialogTitle>
           <DialogDescription className="text-base text-gray-600">
-            Complete your enrollment - ₹2,000/month autopay<br/>
+            Complete your enrollment - ₹3,000/month autopay<br/>
             <span className="text-sm text-gray-500 mt-1 inline-block">Choose your preferred payment method: UPI or Card</span>
           </DialogDescription>
         </DialogHeader>
