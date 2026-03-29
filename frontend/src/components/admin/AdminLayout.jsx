@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Users, UserCheck, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CreditCard, LogOut, Menu, X } from 'lucide-react';
 import { Button } from '../ui/button';
 
 const AdminLayout = ({ children, activePage }) => {
@@ -8,7 +8,8 @@ const AdminLayout = ({ children, activePage }) => {
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
     { id: 'demos', label: 'Demo Bookings', icon: Users, path: '/admin/demos' },
-    { id: 'enrollments', label: 'Enrollments', icon: UserCheck, path: '/admin/enrollments' }
+    { id: 'enrollments', label: 'Enrollments', icon: UserCheck, path: '/admin/enrollments' },
+    { id: 'payments', label: 'Payments & Subscriptions', icon: CreditCard, path: '/admin/payments' }
   ];
 
   return (

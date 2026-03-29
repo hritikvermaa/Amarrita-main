@@ -363,6 +363,47 @@ async def update_enrollment(enrollment_id: str, status: str):
         logger.error(f"Error updating enrollment: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to update enrollment")
 
+@api_router.get("/admin/payments")
+async def get_admin_payments():
+    try:
+        # Get all payment orders
+        payments = await db.payment_orders.find({}, {"_id": 0}).sort("createdAt", -1).to_list(100)
+        
+        # Enrich with enrollment data
+        enriched_payments = []
+        for payment in payments:
+            # Find corresponding enrollment
+            enrollment = await db.enrollments.find_one(
+                {"orderId": payment.get("orderId")}, 
+                {"_id": 0}
+            )
+            
+            if enrollment:
+                payment_data = {
+                    "id": payment.get("orderId"),
+                    "studentName": enrollment.get("studentName", "N/A"),
+                    "parentName": enrollment.get("parentName", "N/A"),
+                    "phone": enrollment.get("phone", "N/A"),
+                    "subscriptionId": payment.get("orderId"),
+                    "paymentId": payment.get("paymentId", "N/A"),
+                    "amount": payment.get("amount", 200000) / 100,  # Convert from paise
+                    "currency": payment.get("currency", "INR"),
+                    "paymentStatus": payment.get("status", "pending"),
+                    "subscriptionStatus": enrollment.get("status", "active"),
+                    "createdAt": payment.get("createdAt"),
+                    "paidAt": payment.get("paidAt"),
+                    "nextBillingDate": None  # Can be calculated or stored
+                }
+                enriched_payments.append(payment_data)
+        
+        return {
+            "success": True,
+            "payments": enriched_payments
+        }
+    except Exception as e:
+        logger.error(f"Error fetching payments: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to fetch payments")
+
 # Include the router in the main app
 app.include_router(api_router)
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminDashboard from './AdminDashboard';
 import DemoBookings from './DemoBookings';
 import Enrollments from './Enrollments';
+import Payments from './Payments';
 
 const AdminRouter = () => {
   const [currentPage, setCurrentPage] = useState('dashboard');
@@ -13,6 +14,8 @@ const AdminRouter = () => {
         setCurrentPage('demos');
       } else if (hash.includes('/admin/enrollments')) {
         setCurrentPage('enrollments');
+      } else if (hash.includes('/admin/payments')) {
+        setCurrentPage('payments');
       } else {
         setCurrentPage('dashboard');
       }
@@ -29,6 +32,10 @@ const AdminRouter = () => {
 
   if (currentPage === 'enrollments') {
     return <Enrollments />;
+  }
+
+  if (currentPage === 'payments') {
+    return <Payments />;
   }
 
   return <AdminDashboard />;
