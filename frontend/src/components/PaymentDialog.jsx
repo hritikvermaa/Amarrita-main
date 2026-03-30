@@ -94,9 +94,8 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
       setIsRazorpayLoading(true);
 
-      // Disable background scrolling
+      // Disable background scrolling (but keep pointer events enabled for Razorpay modal)
       document.body.style.overflow = 'hidden';
-      document.body.style.pointerEvents = 'none';
 
       // Razorpay Subscription options with FIXES
       const options = {
@@ -137,9 +136,8 @@ const PaymentDialog = ({ isOpen, onClose }) => {
           handleback: false,  // Prevent back button from closing
           confirm_close: true,  // Ask for confirmation before closing
           ondismiss: function() {
-            // Re-enable background
+            // Re-enable background scrolling
             document.body.style.overflow = '';
-            document.body.style.pointerEvents = '';
             
             setIsProcessing(false);
             setIsRazorpayLoading(false);
@@ -152,7 +150,6 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         handler: function (response) {
           // This won't be called if redirect:true, but keep for fallback
           document.body.style.overflow = '';
-          document.body.style.pointerEvents = '';
           
           toast.success('🎉 Payment successful!');
           window.location.href = '/payment-success';
@@ -165,7 +162,6 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       // Error handler
       rzp.on('payment.failed', function (response) {
         document.body.style.overflow = '';
-        document.body.style.pointerEvents = '';
         
         toast.error('Payment failed. Please try again.');
         console.error('Payment failed:', response.error);
@@ -173,15 +169,17 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         setIsRazorpayLoading(false);
       });
 
-      // CRITICAL: Add CSS to ensure Razorpay is on top
+      // CRITICAL: Add CSS to ensure Razorpay is on top and fully interactive
       const style = document.createElement('style');
       style.id = 'razorpay-overlay-fix';
       style.innerHTML = `
         .razorpay-container {
           z-index: 2147483647 !important;
+          pointer-events: all !important;
         }
         iframe[name^="razorpay"] {
           z-index: 2147483647 !important;
+          pointer-events: all !important;
         }
         .razorpay-backdrop {
           z-index: 2147483646 !important;
@@ -192,14 +190,6 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
       // Open checkout
       rzp.open();
-      
-      // Re-enable pointer events on Razorpay elements after opening
-      setTimeout(() => {
-        const razorpayIframe = document.querySelector('iframe[name^="razorpay"]');
-        if (razorpayIframe) {
-          razorpayIframe.style.pointerEvents = 'all';
-        }
-      }, 500);
 
     } catch (error) {
       console.error('Payment error:', error);
@@ -207,9 +197,8 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       setIsProcessing(false);
       setIsRazorpayLoading(false);
       
-      // Re-enable background
+      // Re-enable background scrolling
       document.body.style.overflow = '';
-      document.body.style.pointerEvents = '';
     }
   };
 
