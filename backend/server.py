@@ -150,6 +150,15 @@ class PaymentOrderCreate(BaseModel):
     currency: str = "INR"
     receipt: Optional[str] = None
 
+# Subscription Models
+class SubscriptionCreate(BaseModel):
+    name: str
+    email: str
+    contact: str
+    studentName: str
+    parentName: str
+    grade: str
+
 class PaymentVerification(BaseModel):
     razorpay_order_id: str
     razorpay_payment_id: str
@@ -373,6 +382,115 @@ async def create_payment_order(order_data: PaymentOrderCreate):
         logger.error(f"Error creating payment order: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to create payment order: {str(e)}")
 
+# Subscription-based payment endpoints
+@api_router.post("/create-subscription")
+async def create_subscription(subscription_data: SubscriptionCreate):
+    try:
+        # Step 1: Create or get customer
+        customer_data = {
+            "name": subscription_data.name,
+            "email": subscription_data.email,
+            "contact": subscription_data.contact,
+            "fail_existing": "0"  # Don't fail if customer exists
+        }
+        
+        try:
+            customer = razorpay_client.customer.create(customer_data)
+            customer_id = customer["id"]
+            logger.info(f"Customer created: {customer_id}")
+        except Exception as customer_error:
+            logger.error(f"Customer creation error: {str(customer_error)}")
+            # If customer exists, try to fetch
+            customers = razorpay_client.customer.all({"email": subscription_data.email})
+            if customers and customers.get("items"):
+                customer_id = customers["items"][0]["id"]
+                logger.info(f"Using existing customer: {customer_id}")
+            else:
+                raise
+        
+        # Step 2: Create or get subscription plan
+        plan_id = "plan_super10_monthly_3000"
+        
+        try:
+            # Try to fetch the plan first
+            plan = razorpay_client.plan.fetch(plan_id)
+            logger.info(f"Using existing plan: {plan_id}")
+        except:
+            # Plan doesn't exist, create it
+            try:
+                logger.info("Creating new subscription plan...")
+                plan = razorpay_client.plan.create({
+                    "period": "monthly",
+                    "interval": 1,
+                    "item": {
+                        "name": "Super 10 Monthly Plan",
+                        "description": "Amarita Classes - Super 10 Program (₹3000/month)",
+                        "amount": 300000,  # ₹3000 in paise
+                        "currency": "INR"
+                    }
+                })
+                plan_id = plan["id"]
+                logger.info(f"Plan created: {plan_id}")
+            except Exception as plan_error:
+                logger.error(f"Plan creation failed: {str(plan_error)}")
+                raise HTTPException(status_code=500, detail=f"Failed to create plan: {str(plan_error)}")
+        
+        # Step 3: Create subscription
+        subscription_params = {
+            "plan_id": plan_id,
+            "customer_id": customer_id,
+            "quantity": 1,
+            "total_count": 12,  # 12 months = 1 year
+            "customer_notify": 1,
+            "notes": {
+                "studentName": subscription_data.studentName,
+                "parentName": subscription_data.parentName,
+                "grade": subscription_data.grade,
+                "contact": subscription_data.contact
+            }
+        }
+        
+        subscription = razorpay_client.subscription.create(subscription_params)
+        subscription_id = subscription["id"]
+        logger.info(f"Subscription created: {subscription_id}")
+        
+        # Step 4: Store subscription in database
+        subscription_record = {
+            "subscriptionId": subscription_id,
+            "customerId": customer_id,
+            "studentName": subscription_data.studentName,
+            "parentName": subscription_data.parentName,
+            "email": subscription_data.email,
+            "contact": subscription_data.contact,
+            "grade": subscription_data.grade,
+            "status": "created",
+            "paymentStatus": "pending",
+            "amount": 300000,
+            "currency": "INR",
+            "createdAt": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.subscriptions.insert_one(subscription_record)
+        
+        logger.info(f"Subscription record saved for {subscription_data.email}")
+        
+        return {
+            "success": True,
+            "subscriptionId": subscription_id,
+            "customerId": customer_id,
+            "amount": 300000,
+            "currency": "INR",
+            "razorpayKeyId": RAZORPAY_KEY_ID,
+            "prefill": {
+                "name": subscription_data.name,
+                "email": subscription_data.email,
+                "contact": subscription_data.contact
+            }
+        }
+    except Exception as e:
+        logger.error(f"Error creating subscription: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create subscription: {str(e)}")
+
 @api_router.post("/verify-payment")
 async def verify_payment(verification: PaymentVerification):
     try:
@@ -431,6 +549,160 @@ async def verify_payment(verification: PaymentVerification):
     except Exception as e:
         logger.error(f"Error verifying payment: {str(e)}")
         raise HTTPException(status_code=500, detail="Payment verification failed")
+
+# Razorpay Webhook Handler
+@api_router.post("/razorpay-webhook")
+async def razorpay_webhook(request: Request):
+    try:
+        # Get webhook data
+        body = await request.body()
+        webhook_signature = request.headers.get("X-Razorpay-Signature", "")
+        webhook_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "")
+        
+        # Verify webhook signature (if secret is configured)
+        if webhook_secret:
+            expected_signature = hmac.new(
+                webhook_secret.encode(),
+                body,
+                hashlib.sha256
+            ).hexdigest()
+            
+            if webhook_signature != expected_signature:
+                logger.warning("Invalid webhook signature")
+                raise HTTPException(status_code=400, detail="Invalid signature")
+        
+        # Parse webhook event
+        import json
+        event = json.loads(body.decode())
+        event_type = event.get("event")
+        payload = event.get("payload", {})
+        
+        logger.info(f"Received webhook: {event_type}")
+        
+        # Handle different events
+        if event_type == "subscription.activated":
+            # Subscription activated - first payment successful
+            subscription_entity = payload.get("subscription", {}).get("entity", {})
+            subscription_id = subscription_entity.get("id")
+            customer_id = subscription_entity.get("customer_id")
+            
+            # Update subscription status
+            await db.subscriptions.update_one(
+                {"subscriptionId": subscription_id},
+                {
+                    "$set": {
+                        "status": "active",
+                        "paymentStatus": "paid",
+                        "activatedAt": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+            )
+            
+            # Get subscription details and create enrollment
+            subscription_record = await db.subscriptions.find_one(
+                {"subscriptionId": subscription_id},
+                {"_id": 0}
+            )
+            
+            if subscription_record:
+                # Create enrollment
+                enrollment = {
+                    "id": str(uuid.uuid4()),
+                    "subscriptionId": subscription_id,
+                    "customerId": customer_id,
+                    "studentName": subscription_record.get("studentName"),
+                    "parentName": subscription_record.get("parentName"),
+                    "phone": subscription_record.get("contact"),
+                    "grade": subscription_record.get("grade"),
+                    "enrolledAt": datetime.now(timezone.utc).isoformat(),
+                    "status": "active",
+                    "paymentStatus": "paid",
+                    "enrollment_type": "subscription"
+                }
+                
+                # Check if enrollment already exists
+                existing = await db.enrollments.find_one(
+                    {"subscriptionId": subscription_id},
+                    {"_id": 0}
+                )
+                
+                if not existing:
+                    await db.enrollments.insert_one(enrollment)
+                    logger.info(f"Enrollment created for subscription: {subscription_id}")
+            
+            logger.info(f"Subscription activated: {subscription_id}")
+        
+        elif event_type == "payment.captured":
+            # Payment captured successfully
+            payment_entity = payload.get("payment", {}).get("entity", {})
+            payment_id = payment_entity.get("id")
+            subscription_id = payment_entity.get("subscription_id")
+            
+            if subscription_id:
+                # Update subscription payment status
+                await db.subscriptions.update_one(
+                    {"subscriptionId": subscription_id},
+                    {
+                        "$set": {
+                            "paymentStatus": "paid",
+                            "lastPaymentId": payment_id,
+                            "lastPaymentAt": datetime.now(timezone.utc).isoformat()
+                        }
+                    }
+                )
+                logger.info(f"Payment captured for subscription: {subscription_id}")
+        
+        elif event_type == "payment.failed":
+            # Payment failed
+            payment_entity = payload.get("payment", {}).get("entity", {})
+            subscription_id = payment_entity.get("subscription_id")
+            
+            if subscription_id:
+                await db.subscriptions.update_one(
+                    {"subscriptionId": subscription_id},
+                    {
+                        "$set": {
+                            "paymentStatus": "failed",
+                            "lastFailedAt": datetime.now(timezone.utc).isoformat()
+                        }
+                    }
+                )
+                
+                # Update enrollment status
+                await db.enrollments.update_one(
+                    {"subscriptionId": subscription_id},
+                    {"$set": {"paymentStatus": "failed"}}
+                )
+                logger.warning(f"Payment failed for subscription: {subscription_id}")
+        
+        elif event_type == "subscription.cancelled":
+            # Subscription cancelled
+            subscription_entity = payload.get("subscription", {}).get("entity", {})
+            subscription_id = subscription_entity.get("id")
+            
+            await db.subscriptions.update_one(
+                {"subscriptionId": subscription_id},
+                {
+                    "$set": {
+                        "status": "cancelled",
+                        "cancelledAt": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+            )
+            
+            # Update enrollment
+            await db.enrollments.update_one(
+                {"subscriptionId": subscription_id},
+                {"$set": {"status": "cancelled"}}
+            )
+            logger.info(f"Subscription cancelled: {subscription_id}")
+        
+        return {"success": True, "message": "Webhook processed"}
+    
+    except Exception as e:
+        logger.error(f"Webhook processing error: {str(e)}")
+        # Return 200 to prevent Razorpay from retrying
+        return {"success": False, "error": str(e)}
 
 @api_router.get("/enrollments")
 async def get_enrollments():

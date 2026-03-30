@@ -4,7 +4,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
-import { User, Phone, GraduationCap, Loader2 } from 'lucide-react';
+import { User, Phone, GraduationCap, Mail, Loader2, CreditCard } from 'lucide-react';
 import { grades } from '../mock';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -15,6 +15,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
   const [formData, setFormData] = useState({
     studentName: '',
     parentName: '',
+    email: '',
     phone: '',
     grade: ''
   });
@@ -34,8 +35,22 @@ const PaymentDialog = ({ isOpen, onClose }) => {
     e.preventDefault();
 
     // Validation
-    if (!formData.studentName || !formData.parentName || !formData.phone || !formData.grade) {
+    if (!formData.studentName || !formData.parentName || !formData.email || !formData.phone || !formData.grade) {
       toast.error('Please fill in all fields');
+      return;
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    // Validate phone number (10 digits)
+    const phoneRegex = /^[6-9]\d{9}$/;
+    if (!phoneRegex.test(formData.phone)) {
+      toast.error('Please enter a valid 10-digit mobile number');
       return;
     }
 
@@ -50,163 +65,192 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         return;
       }
 
-      // Create order
-      const orderResponse = await axios.post(`${BACKEND_URL}/api/create-payment-order`, {
-        amount: 300000, // ₹3000 in paise
-        currency: 'INR'
+      // Create subscription
+      toast.loading('Creating subscription...');
+      const subscriptionResponse = await axios.post(`${BACKEND_URL}/api/create-subscription`, {
+        name: formData.studentName,
+        email: formData.email,
+        contact: formData.phone,
+        studentName: formData.studentName,
+        parentName: formData.parentName,
+        grade: formData.grade
       });
 
-      const { orderId, amount, currency, razorpayKeyId } = orderResponse.data;
+      toast.dismiss();
 
-      // Razorpay options
+      const { subscriptionId, amount, currency, razorpayKeyId, prefill } = subscriptionResponse.data;
+
+      // Razorpay Subscription options
       const options = {
         key: razorpayKeyId,
-        amount: amount,
-        currency: currency,
+        subscription_id: subscriptionId,  // Use subscription_id instead of order_id
         name: 'Amarita Classes',
-        description: 'Super 10 Monthly Plan - Autopay Subscription',
-        order_id: orderId,
-        // Enable multiple payment methods
-        method: {
-          card: true,
-          upi: true,
-          netbanking: false,
-          wallet: false
-        },
-        // Recurring payment configuration for subscription
-        recurring: '1',
-        subscription_card_change: '1',
-        handler: async function (response) {
-          try {
-            // Verify payment
-            const verifyResponse = await axios.post(`${BACKEND_URL}/api/verify-payment`, {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              studentName: formData.studentName,
-              parentName: formData.parentName,
-              phone: formData.phone,
-              grade: formData.grade
-            });
-
-            if (verifyResponse.data.success) {
-              toast.success(verifyResponse.data.message);
-              onClose();
-              // Reset form
-              setFormData({
-                studentName: '',
-                parentName: '',
-                phone: '',
-                grade: ''
-              });
-            }
-          } catch (error) {
-            console.error('Payment verification error:', error);
-            toast.error('Payment verification failed');
-          } finally {
-            setIsProcessing(false);
-          }
-        },
+        description: 'Super 10 Monthly Plan - ₹3,000/month Subscription',
+        image: '/logo.svg',
+        // Prefill customer details (CRITICAL for subscription checkout)
         prefill: {
-          name: formData.parentName,
-          contact: formData.phone
+          name: prefill.name,
+          email: prefill.email,
+          contact: prefill.contact
         },
+        // Theme
+        theme: {
+          color: '#2563EB'
+        },
+        // Subscription notes
         notes: {
-          program: 'Super 10',
-          subscription_type: 'monthly',
+          studentName: formData.studentName,
+          parentName: formData.parentName,
           grade: formData.grade
         },
-        theme: {
-          color: '#2563EB',
-          backdrop_color: 'rgba(0, 0, 0, 0.5)'
-        },
+        // Modal settings
         modal: {
           ondismiss: function() {
             setIsProcessing(false);
-          },
-          escape: true,
-          backdropclose: false,
-          confirm_close: true
+            toast.error('Payment cancelled');
+          }
+        },
+        // Success handler
+        handler: function (response) {
+          toast.success('🎉 Subscription activated successfully!');
+          toast.success('Welcome to Super 10! We will contact you soon.');
+          
+          setIsProcessing(false);
+          onClose();
+          
+          // Reset form
+          setFormData({
+            studentName: '',
+            parentName: '',
+            email: '',
+            phone: '',
+            grade: ''
+          });
         }
       };
 
-      const paymentObject = new window.Razorpay(options);
-      paymentObject.open();
+      // Open Razorpay checkout
+      const rzp = new window.Razorpay(options);
+      
+      // Error handler
+      rzp.on('payment.failed', function (response) {
+        toast.error('Payment failed. Please try again.');
+        setIsProcessing(false);
+      });
 
+      rzp.open();
     } catch (error) {
       console.error('Payment error:', error);
-      toast.error('Failed to initiate payment');
+      toast.error(error.response?.data?.detail || 'Failed to initiate payment');
       setIsProcessing(false);
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-900">Join Super 10 Now</DialogTitle>
+          <DialogTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <CreditCard className="w-6 h-6 text-blue-600" />
+            Join Super 10 Now
+          </DialogTitle>
           <DialogDescription className="text-base text-gray-600">
-            Complete your enrollment - ₹3,000/month autopay<br/>
-            <span className="text-sm text-gray-500 mt-1 inline-block">Choose your preferred payment method: UPI or Card</span>
+            Complete your enrollment - ₹3,000/month subscription<br/>
+            <span className="text-sm text-gray-500 mt-1 inline-block">Monthly auto-pay with UPI or Card</span>
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handlePayment} className="space-y-6 mt-4">
+        <form onSubmit={handlePayment} className="space-y-5 mt-4">
           {/* Student Name */}
-          <div className="space-y-2">
-            <Label htmlFor="payment-studentName" className="text-gray-900 font-semibold flex items-center gap-2">
-              <User className="w-4 h-4 text-blue-600" />
-              Student Name *
+          <div>
+            <Label htmlFor="studentName" className="text-sm font-medium">
+              Student Name <span className="text-red-500">*</span>
             </Label>
-            <Input
-              id="payment-studentName"
-              placeholder="Enter student's full name"
-              value={formData.studentName}
-              onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
-              className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg h-12"
-            />
+            <div className="relative mt-1.5">
+              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Input
+                id="studentName"
+                type="text"
+                placeholder="Enter student's full name"
+                className="pl-10"
+                value={formData.studentName}
+                onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
+                required
+              />
+            </div>
           </div>
 
           {/* Parent Name */}
-          <div className="space-y-2">
-            <Label htmlFor="payment-parentName" className="text-gray-900 font-semibold flex items-center gap-2">
-              <User className="w-4 h-4 text-blue-600" />
-              Parent Name *
+          <div>
+            <Label htmlFor="parentName" className="text-sm font-medium">
+              Parent/Guardian Name <span className="text-red-500">*</span>
             </Label>
-            <Input
-              id="payment-parentName"
-              placeholder="Enter parent's full name"
-              value={formData.parentName}
-              onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
-              className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg h-12"
-            />
+            <div className="relative mt-1.5">
+              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Input
+                id="parentName"
+                type="text"
+                placeholder="Enter parent's full name"
+                className="pl-10"
+                value={formData.parentName}
+                onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
+                required
+              />
+            </div>
           </div>
 
-          {/* Phone Number */}
-          <div className="space-y-2">
-            <Label htmlFor="payment-phone" className="text-gray-900 font-semibold flex items-center gap-2">
-              <Phone className="w-4 h-4 text-blue-600" />
-              Phone Number *
+          {/* Email */}
+          <div>
+            <Label htmlFor="email" className="text-sm font-medium">
+              Email Address <span className="text-red-500">*</span>
             </Label>
-            <Input
-              id="payment-phone"
-              type="tel"
-              placeholder="Enter 10-digit mobile number"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg h-12"
-            />
+            <div className="relative mt-1.5">
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Input
+                id="email"
+                type="email"
+                placeholder="example@email.com"
+                className="pl-10"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                required
+              />
+            </div>
+            <p className="text-xs text-gray-500 mt-1">Required for subscription notifications</p>
           </div>
 
-          {/* Grade Selection */}
-          <div className="space-y-2">
-            <Label className="text-gray-900 font-semibold flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-blue-600" />
-              Class/Grade *
+          {/* Phone */}
+          <div>
+            <Label htmlFor="phone" className="text-sm font-medium">
+              Mobile Number <span className="text-red-500">*</span>
             </Label>
-            <Select value={formData.grade} onValueChange={(value) => setFormData({ ...formData, grade: value })}>
-              <SelectTrigger className="border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-lg h-12">
-                <SelectValue placeholder="Select class/grade" />
+            <div className="relative mt-1.5">
+              <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="10-digit mobile number"
+                className="pl-10"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                maxLength={10}
+                required
+              />
+            </div>
+          </div>
+
+          {/* Grade */}
+          <div>
+            <Label htmlFor="grade" className="text-sm font-medium">
+              Class/Grade <span className="text-red-500">*</span>
+            </Label>
+            <Select
+              value={formData.grade}
+              onValueChange={(value) => setFormData({ ...formData, grade: value })}
+              required
+            >
+              <SelectTrigger className="mt-1.5">
+                <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent>
                 {grades.map((grade) => (
@@ -219,10 +263,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
           </div>
 
           {/* Submit Button */}
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
+            className="w-full h-12 text-base font-semibold"
             disabled={isProcessing}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-6 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isProcessing ? (
               <>
@@ -230,21 +274,19 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 Processing...
               </>
             ) : (
-              'Choose Payment Method'
+              <>
+                <CreditCard className="mr-2 h-5 w-5" />
+                Pay ₹3,000/month
+              </>
             )}
           </Button>
 
-          <div className="space-y-2 text-center">
-            <p className="text-sm text-gray-600 font-medium">
-              Available payment methods:
-            </p>
-            <div className="flex justify-center gap-4 text-xs text-gray-500">
-              <span className="bg-blue-50 px-3 py-1 rounded-full">💳 Credit/Debit Card</span>
-              <span className="bg-purple-50 px-3 py-1 rounded-full">📱 UPI Autopay</span>
-            </div>
-            <p className="text-xs text-gray-500 pt-2">
-              Secure payment powered by Razorpay
-            </p>
+          {/* Security Badge */}
+          <div className="flex items-center justify-center gap-2 text-sm text-gray-500 pt-2">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            Secure payment powered by Razorpay
           </div>
         </form>
       </DialogContent>
