@@ -1,36 +1,70 @@
-# Payment Bug Fix - Phase 1
+# Payment Bug Fix - Phase 1 (v2)
 
 ## Issue Summary
-**Problem:** User reported "it's not letting me make the payment"
-**Root Cause:** `document.body.style.pointerEvents = 'none'` (line 99) disabled ALL clicks on the page, including the Razorpay payment modal
+**Problem:** User reported "it's not letting me make the payment" - Razorpay modal was grayed out and unclickable
+**Root Cause (v1):** `document.body.style.pointerEvents = 'none'` disabled ALL clicks
+**Root Cause (v2):** Our Dialog component's overlay was blocking clicks to the Razorpay modal
 
 ## Technical Details
 
-### What Was Wrong
-The previous code disabled pointer events on the entire document body to prevent background clicks:
+### What Was Wrong (First Attempt)
+The code disabled pointer events on the entire document body:
 ```javascript
 document.body.style.pointerEvents = 'none';  // ❌ This blocks EVERYTHING
 ```
 
-While this prevented users from clicking the background, it also prevented them from interacting with the Razorpay payment modal itself. The setTimeout workaround only re-enabled pointer events on the iframe element, not the entire Razorpay container structure.
+### What Was Still Wrong (Second Issue)
+Even after removing pointer-events manipulation, the Shadcn UI Dialog component has its own overlay (`div[data-radix-dialog-overlay]`) that was blocking clicks to the Razorpay modal, making it appear faded and unresponsive.
 
-### The Fix
+### The Complete Fix
 **File:** `/app/frontend/src/components/PaymentDialog.jsx`
 
 **Changes Made:**
-1. ✅ Removed `document.body.style.pointerEvents = 'none'` (line 99)
-2. ✅ Removed the setTimeout workaround (lines 197-202)
-3. ✅ Added explicit `pointer-events: all !important` to Razorpay CSS injection for safety
-4. ✅ Kept `document.body.style.overflow = 'hidden'` to prevent background scrolling (safe)
-5. ✅ Removed all references to `pointerEvents` in cleanup handlers
+1. ✅ Call `onClose()` immediately before opening Razorpay to close our Dialog
+2. ✅ Added CSS rule to hide Dialog overlay: `div[data-radix-dialog-overlay] { display: none !important; }`
+3. ✅ Added proper cleanup: remove injected style tag after payment completion/cancellation
+4. ✅ Keep background scroll prevention (`overflow: hidden`)
+5. ✅ Ensure all Razorpay elements have `pointer-events: all !important`
 
-**Result:** Razorpay modal is now fully interactive while background scrolling is still prevented.
+**Result:** Dialog closes before Razorpay opens, preventing any overlay conflicts. Razorpay modal is fully interactive.
 
 ## Testing Status
 - ✅ Backend API tested via curl - working perfectly
-- ✅ Linting passed with no errors
+- ✅ Linting passed with no errors (v2)
 - ✅ Services running (frontend hot reload active)
-- ⏳ **Pending:** User verification of payment flow
+- ⏳ **Pending:** User verification of payment flow (v2 fix deployed)
+
+## Key Code Changes (v2)
+```javascript
+// Line 98: Close Dialog before opening Razorpay
+onClose();
+
+// Lines 189-210: Enhanced CSS injection
+const style = document.createElement('style');
+style.id = 'razorpay-overlay-fix';
+style.innerHTML = `
+  .razorpay-container {
+    z-index: 2147483647 !important;
+    pointer-events: all !important;
+  }
+  iframe[name^="razorpay"] {
+    z-index: 2147483647 !important;
+    pointer-events: all !important;
+  }
+  .razorpay-backdrop {
+    z-index: 2147483646 !important;
+    pointer-events: all !important;
+  }
+  /* Hide our Dialog overlay when Razorpay is active */
+  div[data-radix-dialog-overlay] {
+    display: none !important;
+  }
+`;
+
+// Proper cleanup in all handlers
+const styleTag = document.getElementById('razorpay-overlay-fix');
+if (styleTag) styleTag.remove();
+```
 
 ## Next Steps
 1. User should test the payment flow in browser

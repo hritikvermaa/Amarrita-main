@@ -94,6 +94,9 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
       setIsRazorpayLoading(true);
 
+      // CRITICAL: Close our Dialog to prevent its overlay from blocking Razorpay
+      onClose();
+
       // Disable background scrolling (but keep pointer events enabled for Razorpay modal)
       document.body.style.overflow = 'hidden';
 
@@ -139,6 +142,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
             // Re-enable background scrolling
             document.body.style.overflow = '';
             
+            // Remove the style fix
+            const styleTag = document.getElementById('razorpay-overlay-fix');
+            if (styleTag) styleTag.remove();
+            
             setIsProcessing(false);
             setIsRazorpayLoading(false);
             toast.error('Payment cancelled. Please try again.');
@@ -150,6 +157,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         handler: function (response) {
           // This won't be called if redirect:true, but keep for fallback
           document.body.style.overflow = '';
+          
+          // Remove the style fix
+          const styleTag = document.getElementById('razorpay-overlay-fix');
+          if (styleTag) styleTag.remove();
           
           toast.success('🎉 Payment successful!');
           window.location.href = '/payment-success';
@@ -163,6 +174,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       rzp.on('payment.failed', function (response) {
         document.body.style.overflow = '';
         
+        // Remove the style fix
+        const styleTag = document.getElementById('razorpay-overlay-fix');
+        if (styleTag) styleTag.remove();
+        
         toast.error('Payment failed. Please try again.');
         console.error('Payment failed:', response.error);
         setIsProcessing(false);
@@ -170,6 +185,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       });
 
       // CRITICAL: Add CSS to ensure Razorpay is on top and fully interactive
+      // Also hide any lingering Dialog overlays
       const style = document.createElement('style');
       style.id = 'razorpay-overlay-fix';
       style.innerHTML = `
@@ -185,6 +201,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
           z-index: 2147483646 !important;
           pointer-events: all !important;
         }
+        /* Hide our Dialog overlay when Razorpay is active */
+        div[data-radix-dialog-overlay] {
+          display: none !important;
+        }
       `;
       document.head.appendChild(style);
 
@@ -199,6 +219,10 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       
       // Re-enable background scrolling
       document.body.style.overflow = '';
+      
+      // Remove the style fix if it exists
+      const styleTag = document.getElementById('razorpay-overlay-fix');
+      if (styleTag) styleTag.remove();
     }
   };
 
