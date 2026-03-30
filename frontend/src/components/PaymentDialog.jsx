@@ -97,11 +97,13 @@ const PaymentDialog = ({ isOpen, onClose }) => {
       // CRITICAL: Close our Dialog to prevent its overlay from blocking Razorpay
       onClose();
 
-      // Disable background scrolling (but keep pointer events enabled for Razorpay modal)
-      document.body.style.overflow = 'hidden';
+      // Wait for Dialog to fully close before opening Razorpay (React state updates are async)
+      setTimeout(() => {
+        // Disable background scrolling (but keep pointer events enabled for Razorpay modal)
+        document.body.style.overflow = 'hidden';
 
-      // Razorpay Subscription options with FIXES
-      const options = {
+        // Razorpay Subscription options with FIXES
+        const options = {
         key: razorpayKeyId,
         subscription_id: subscriptionId,
         name: 'Amarita Classes',
@@ -210,6 +212,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
       // Open checkout
       rzp.open();
+      }, 300); // 300ms delay to ensure Dialog is fully removed from DOM
 
     } catch (error) {
       console.error('Payment error:', error);
