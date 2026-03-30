@@ -4,7 +4,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
-import { User, Phone, GraduationCap, Mail, Loader2, CreditCard } from 'lucide-react';
+import { User, Phone, GraduationCap, Mail, Loader2, CreditCard, AlertCircle } from 'lucide-react';
 import { grades } from '../mock';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -20,9 +20,16 @@ const PaymentDialog = ({ isOpen, onClose }) => {
     grade: ''
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isRazorpayLoading, setIsRazorpayLoading] = useState(false);
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
+      // Check if already loaded
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+
       const script = document.createElement('script');
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
       script.onload = () => resolve(true);
@@ -58,15 +65,20 @@ const PaymentDialog = ({ isOpen, onClose }) => {
 
     try {
       // Load Razorpay script
+      toast.loading('Loading payment gateway...', { id: 'razorpay-load' });
       const scriptLoaded = await loadRazorpayScript();
+      
       if (!scriptLoaded) {
-        toast.error('Failed to load payment gateway');
+        toast.error('Failed to load payment gateway. Please refresh and try again.', { id: 'razorpay-load' });
         setIsProcessing(false);
         return;
       }
 
+      toast.success('Payment gateway loaded', { id: 'razorpay-load' });
+
       // Create subscription
-      toast.loading('Creating subscription...');
+      toast.loading('Creating subscription...', { id: 'subscription' });
+      
       const subscriptionResponse = await axios.post(`${BACKEND_URL}/api/create-subscription`, {
         name: formData.studentName,
         email: formData.email,
@@ -76,73 +88,128 @@ const PaymentDialog = ({ isOpen, onClose }) => {
         grade: formData.grade
       });
 
-      toast.dismiss();
+      toast.success('Subscription created', { id: 'subscription' });
 
       const { subscriptionId, amount, currency, razorpayKeyId, prefill } = subscriptionResponse.data;
 
-      // Razorpay Subscription options
+      setIsRazorpayLoading(true);
+
+      // Disable background scrolling
+      document.body.style.overflow = 'hidden';
+      document.body.style.pointerEvents = 'none';
+
+      // Razorpay Subscription options with FIXES
       const options = {
         key: razorpayKeyId,
-        subscription_id: subscriptionId,  // Use subscription_id instead of order_id
+        subscription_id: subscriptionId,
         name: 'Amarita Classes',
-        description: 'Super 10 Monthly Plan - ₹3,000/month Subscription',
+        description: 'Super 10 Monthly Plan - ₹3,000/month',
         image: '/logo.svg',
-        // Prefill customer details (CRITICAL for subscription checkout)
+        
+        // CRITICAL: Prefill details (prevents checkout from getting stuck)
         prefill: {
           name: prefill.name,
           email: prefill.email,
           contact: prefill.contact
         },
+        
+        // Enable redirect flow (better UX)
+        redirect: true,
+        callback_url: `${window.location.origin}/payment-success`,
+        
         // Theme
         theme: {
-          color: '#2563EB'
+          color: '#2563EB',
+          backdrop_color: 'rgba(0, 0, 0, 0.7)'  // Darker backdrop
         },
-        // Subscription notes
+        
+        // Notes
         notes: {
           studentName: formData.studentName,
           parentName: formData.parentName,
           grade: formData.grade
         },
-        // Modal settings
+        
+        // Modal settings - CRITICAL FIX
         modal: {
+          backdropclose: false,  // Prevent accidental closes
+          escape: false,  // Prevent escape key from closing
+          handleback: false,  // Prevent back button from closing
+          confirm_close: true,  // Ask for confirmation before closing
           ondismiss: function() {
+            // Re-enable background
+            document.body.style.overflow = '';
+            document.body.style.pointerEvents = '';
+            
             setIsProcessing(false);
-            toast.error('Payment cancelled');
-          }
+            setIsRazorpayLoading(false);
+            toast.error('Payment cancelled. Please try again.');
+          },
+          animation: true
         },
-        // Success handler
+        
+        // Success handler (for non-redirect flow fallback)
         handler: function (response) {
-          toast.success('🎉 Subscription activated successfully!');
-          toast.success('Welcome to Super 10! We will contact you soon.');
+          // This won't be called if redirect:true, but keep for fallback
+          document.body.style.overflow = '';
+          document.body.style.pointerEvents = '';
           
-          setIsProcessing(false);
-          onClose();
-          
-          // Reset form
-          setFormData({
-            studentName: '',
-            parentName: '',
-            email: '',
-            phone: '',
-            grade: ''
-          });
+          toast.success('🎉 Payment successful!');
+          window.location.href = '/payment-success';
         }
       };
 
-      // Open Razorpay checkout
+      // Open Razorpay checkout with HIGHEST Z-INDEX
       const rzp = new window.Razorpay(options);
       
       // Error handler
       rzp.on('payment.failed', function (response) {
+        document.body.style.overflow = '';
+        document.body.style.pointerEvents = '';
+        
         toast.error('Payment failed. Please try again.');
+        console.error('Payment failed:', response.error);
         setIsProcessing(false);
+        setIsRazorpayLoading(false);
       });
 
+      // CRITICAL: Add CSS to ensure Razorpay is on top
+      const style = document.createElement('style');
+      style.id = 'razorpay-overlay-fix';
+      style.innerHTML = `
+        .razorpay-container {
+          z-index: 2147483647 !important;
+        }
+        iframe[name^="razorpay"] {
+          z-index: 2147483647 !important;
+        }
+        .razorpay-backdrop {
+          z-index: 2147483646 !important;
+          pointer-events: all !important;
+        }
+      `;
+      document.head.appendChild(style);
+
+      // Open checkout
       rzp.open();
+      
+      // Re-enable pointer events on Razorpay elements after opening
+      setTimeout(() => {
+        const razorpayIframe = document.querySelector('iframe[name^="razorpay"]');
+        if (razorpayIframe) {
+          razorpayIframe.style.pointerEvents = 'all';
+        }
+      }, 500);
+
     } catch (error) {
       console.error('Payment error:', error);
       toast.error(error.response?.data?.detail || 'Failed to initiate payment');
       setIsProcessing(false);
+      setIsRazorpayLoading(false);
+      
+      // Re-enable background
+      document.body.style.overflow = '';
+      document.body.style.pointerEvents = '';
     }
   };
 
@@ -175,6 +242,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 className="pl-10"
                 value={formData.studentName}
                 onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
+                disabled={isProcessing}
                 required
               />
             </div>
@@ -194,6 +262,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 className="pl-10"
                 value={formData.parentName}
                 onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
+                disabled={isProcessing}
                 required
               />
             </div>
@@ -213,6 +282,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 className="pl-10"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                disabled={isProcessing}
                 required
               />
             </div>
@@ -234,6 +304,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                 maxLength={10}
+                disabled={isProcessing}
                 required
               />
             </div>
@@ -247,6 +318,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
             <Select
               value={formData.grade}
               onValueChange={(value) => setFormData({ ...formData, grade: value })}
+              disabled={isProcessing}
               required
             >
               <SelectTrigger className="mt-1.5">
@@ -262,6 +334,17 @@ const PaymentDialog = ({ isOpen, onClose }) => {
             </Select>
           </div>
 
+          {/* UPI Instructions */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-blue-900">
+                <p className="font-semibold mb-1">Payment Instructions:</p>
+                <p>After clicking "Pay Now", complete payment or approve mandate in your UPI app or use Card/NetBanking.</p>
+              </div>
+            </div>
+          </div>
+
           {/* Submit Button */}
           <Button
             type="submit"
@@ -271,7 +354,7 @@ const PaymentDialog = ({ isOpen, onClose }) => {
             {isProcessing ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Processing...
+                {isRazorpayLoading ? 'Opening Payment Gateway...' : 'Processing...'}
               </>
             ) : (
               <>

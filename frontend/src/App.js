@@ -13,11 +13,13 @@ import FAQ from '@/components/FAQ';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
 import PaymentDialog from '@/components/PaymentDialog';
+import PaymentSuccess from '@/components/PaymentSuccess';
 import AdminRouter from '@/components/admin/AdminRouter';
 
 function App() {
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isAdminRoute, setIsAdminRoute] = useState(false);
+  const [isPaymentSuccessRoute, setIsPaymentSuccessRoute] = useState(false);
 
   // Listen for payment dialog open events
   useEffect(() => {
@@ -31,16 +33,34 @@ function App() {
     };
   }, []);
 
-  // Check for admin route
+  // Check for admin route or payment success route
   useEffect(() => {
     const checkRoute = () => {
-      setIsAdminRoute(window.location.hash.includes('/admin'));
+      const hash = window.location.hash;
+      const pathname = window.location.pathname;
+      
+      setIsAdminRoute(hash.includes('/admin'));
+      setIsPaymentSuccessRoute(pathname.includes('/payment-success'));
     };
 
     checkRoute();
     window.addEventListener('hashchange', checkRoute);
-    return () => window.removeEventListener('hashchange', checkRoute);
+    window.addEventListener('popstate', checkRoute);
+    return () => {
+      window.removeEventListener('hashchange', checkRoute);
+      window.removeEventListener('popstate', checkRoute);
+    };
   }, []);
+
+  // Render payment success page
+  if (isPaymentSuccessRoute) {
+    return (
+      <>
+        <PaymentSuccess />
+        <Toaster position="top-right" />
+      </>
+    );
+  }
 
   // Render admin panel if on admin route
   if (isAdminRoute) {
