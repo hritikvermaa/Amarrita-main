@@ -220,6 +220,11 @@ class EnrollmentUpdate(BaseModel):
 async def root():
     return {"message": "Amarita Classes API - Super 10 Program"}
 
+@api_router.get("/health")
+async def health_check():
+    """Health check endpoint for Kubernetes probes"""
+    return {"status": "healthy", "service": "amarita-classes"}
+
 # Auth Endpoints
 @api_router.post("/auth/login")
 async def login(credentials: LoginRequest, request: Request):
@@ -1067,116 +1072,57 @@ app.add_middleware(
 
 # Admin seeding function
 async def seed_admin():
-    """Create or update admin user on startup"""
-    max_retries = 3
-    retry_delay = 2
-    
-    for attempt in range(max_retries):
-        try:
-            admin_email = ADMIN_EMAIL.lower().strip()
-            existing = await db.users.find_one({"email": admin_email}, {"_id": 0})
-            
-            if existing is None:
-                # Create new admin
-                hashed = hash_password(ADMIN_PASSWORD)
-                admin_user = {
-                    "id": str(uuid.uuid4()),
-                    "email": admin_email,
-                    "password_hash": hashed,
-                    "name": "Admin",
-                    "role": "admin",
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                }
-                await db.users.insert_one(admin_user)
-                logger.info(f"Admin user created: {admin_email}")
-            else:
-                # Update password if changed
-                if not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
-                    await db.users.update_one(
-                        {"email": admin_email},
-                        {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
-                    )
-                    logger.info(f"Admin password updated: {admin_email}")
-            
-            # Create indexes with error handling (may already exist in Atlas)
-            try:
-                await db.users.create_index("email", unique=True)
-            except Exception as idx_error:
-                logger.debug(f"Index creation skipped (may already exist): {str(idx_error)}")
-            
-            # Create indexes for efficient sorting and querying
-            try:
-                await db.demo_bookings.create_index([("createdAt", -1)])
-                await db.enrollments.create_index([("enrolledAt", -1)])
-                await db.batches.create_index([("created_at", -1)])
-                await db.payment_orders.create_index([("createdAt", -1)])
-                await db.payment_orders.create_index("orderId")
-                await db.enrollments.create_index("orderId")
-                logger.info("Database indexes created")
-            except Exception as idx_error:
-                logger.warning(f"Some indexes may already exist: {str(idx_error)}")
-            
-            # Successfully completed
-            break
-            
-        except Exception as e:
-            logger.error(f"Error seeding admin (attempt {attempt + 1}/{max_retries}): {str(e)}")
-            if attempt < max_retries - 1:
-                await asyncio.sleep(retry_delay)
-            else:
-                logger.error("Failed to seed admin after all retries - continuing startup anyway")
-                # Don't crash the application, continue startup even if seeding fails
+    """Create or update admin user on startup - optimized for fast deployment"""
+    try:
+        admin_email = ADMIN_EMAIL.lower().strip()
         
-        # Update test credentials file (with error handling for production)
+        # Quick check if admin exists
+        existing = await db.users.find_one({"email": admin_email}, {"_id": 0})
+        
+        if existing is None:
+            # Create new admin (fast path)
+            hashed = hash_password(ADMIN_PASSWORD)
+            admin_user = {
+                "id": str(uuid.uuid4()),
+                "email": admin_email,
+                "password_hash": hashed,
+                "name": "Admin",
+                "role": "admin",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(admin_user)
+            logger.info(f"Admin user created: {admin_email}")
+        elif not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
+            # Update password only if changed
+            await db.users.update_one(
+                {"email": admin_email},
+                {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
+            )
+            logger.info(f"Admin password updated: {admin_email}")
+        
+        # Create indexes (with minimal error handling for speed)
         try:
-            import os
-            os.makedirs("/app/memory", exist_ok=True)
-            
-            creds_content = f"""# Test Credentials - Amarita Classes
-
-## Admin Login
-- **Email:** {ADMIN_EMAIL}
-- **Password:** {ADMIN_PASSWORD}
-- **Role:** admin
-
-## Auth Endpoints
-- POST /api/auth/login
-- GET /api/auth/me
-- POST /api/auth/logout
-
-## Razorpay Test Credentials
-- **Key ID:** rzp_test_SWLwjeq05RdhZk
-- **Key Secret:** VSDxEO8A0lMGW6jygwh0hTw8
-- **Environment:** Test Mode
-
-## Test Card Details (Razorpay Test Mode)
-- **Card Number:** 4111 1111 1111 1111
-- **CVV:** Any 3 digits
-- **Expiry:** Any future date
-- **Name:** Any name
-
-## Test Demo Booking
-- **Student Name:** Rohan Kumar
-- **Parent Name:** Mr. Rajesh Kumar
-- **Phone:** 9876543210
-- **Grade:** Class 9
-- **Time Slot:** Morning (10:00 AM - 12:00 PM)
-
-## MongoDB Collections
-- `users` - Admin and user accounts
-- `demo_bookings` - Stores demo class booking requests
-- `payment_orders` - Stores Razorpay payment orders
-- `enrollments` - Stores successful enrollments after payment
-"""
-            with open("/app/memory/test_credentials.md", "w") as f:
-                f.write(creds_content)
-            logger.info("Test credentials file updated")
-        except Exception as file_error:
-            logger.warning(f"Could not write test credentials file (non-critical): {str(file_error)}")
-            # Continue startup even if file write fails (production filesystem may be read-only)
+            await db.users.create_index("email", unique=True)
+            await db.demo_bookings.create_index([("createdAt", -1)])
+            await db.enrollments.create_index([("enrolledAt", -1)])
+            await db.batches.create_index([("created_at", -1)])
+            await db.payment_orders.create_index([("createdAt", -1)])
+            await db.payment_orders.create_index("orderId")
+            await db.enrollments.create_index("orderId")
+            logger.info("Database indexes created")
+        except Exception:
+            # Indexes might already exist - this is fine
+            logger.debug("Some indexes may already exist")
+        
+    except Exception as e:
+        # Log error but don't crash startup
+        logger.error(f"Admin seeding error: {str(e)}")
+        # Continue startup anyway - admin can be created manually if needed
 
 @app.on_event("startup")
 async def startup_event():
+    """Fast startup - no blocking operations"""
+    # Run admin seeding (optimized to be fast)
     await seed_admin()
 
 @app.on_event("shutdown")
